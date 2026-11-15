@@ -8,9 +8,9 @@ The link number below is the V4L2 link frequency programmed into the receiver. T
 
 Packed RAW10 fourcc letters are case-sensitive. `pgAA` is GRBG. `pGAA` is GBRG, and the receiver rejects it. Mono RAW10 is `Y10P`.
 
-The boot file needs `camera_auto_detect=0` and exactly one of these overlays. The overlay enables `i2c0if`, `i2c0mux`, and `cam0_clk` at the module crystal rate, puts the sensor on `i2c_csi_dsi0`, and connects it to `csi0`. Supplies are `avdd` from `cam0_reg`, and `dovdd` and `dvdd` from `cam_dummy_reg`. The clock name is `xclk`. The OV5640 overlay does not use `cam0_reg`: that GPIO is the sensor's power-down pin and has to stay low. The AR1335, SC835HAI, and SC132GS overlays do not use `cam0_reg` either: that GPIO is the reset and has to stay high. Do not drive GPIO 35 on those modules. The crystal is the clock.
+The boot file needs `camera_auto_detect=0` and exactly one of these overlays. The overlay enables `i2c0if`, `i2c0mux`, and `cam0_clk` at the module crystal rate, puts the sensor on `i2c_csi_dsi0`, and connects it to `csi0`. Supplies are `avdd` from `cam0_reg`, and `dovdd` and `dvdd` from `cam_dummy_reg`. The clock name is `xclk`. The OV5640 overlay does not use `cam0_reg`: that GPIO is the sensor's power-down pin and has to stay low. The AR1335, SC835HAI, SC132GS, and AR0145 overlays do not use `cam0_reg` either: that GPIO is the reset and has to stay high. Do not drive GPIO 35 on those modules. The crystal is the clock.
 
-Register address is 16 bits. The value is 8 bits, except on the AR0234CS and the AR1335, where the value is 16 bits.
+Register address is 16 bits. The value is 8 bits, except on the AR0234CS, the AR1335, and the AR0145, where the value is 16 bits.
 
 The sensor page is the maker's own description of the chip. The row below is the mode this package streamed on a Raspberry Pi 5.
 
@@ -30,6 +30,7 @@ The sensor page is the maker's own description of the chip. The row below is the
 | onsemi AR1335 | [AR1335](https://www.onsemi.com/products/sensors/image-sensors/ar1335) | 4208×3120 RAW10 GRBG | 4 | 276 MHz |
 | SmartSens SC835HAI | [SC835HAI](https://www.smartsenstech.com/en/ai_products) | 3840×2160 RAW10 BGGR | 2 | 396 MHz |
 | SmartSens SC132GS | [SC132GS](https://www.smartsenstech.com/en/gs_products) | 1080×1280 RAW10 BGGR | 2 | 202.5 MHz |
+| onsemi AR0145CS | [AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/ar0145) | 1280×800 RAW10 GRBG | 2 | 270 MHz |
 
 ## SC450AI
 
@@ -219,3 +220,16 @@ Shop: [CM_MIPI_SC132GS_RPI](https://www.camemake.eu/shop/cm-mipi-sc132gs-rpi-sc1
 - GPIO 34 is PWDN, active low. The chip answers only while the pin is high. `cam0_reg` is that same GPIO, so the overlay disables it
 - Soft reset is `0x0103=0x01`, then 10 ms. Stream on is `0x0100=0x01` after the table and another 10 ms. Standby is `0x0100=0x00`. Exposure `0x3e01=0x4e` and `0x3e02=0xc0` is 1260 lines. Frame length is 1400
 - The browser preview is half of 1080×1280, about 17 pictures a second
+
+## AR0145
+
+Sensor: [onsemi AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/ar0145). Contact Camemake for the module.
+
+- Compatible `onnn,ar0145`, I2C `0x36`, chip id at `0x3000` is `0x1750`
+- 1280×800, RAW10, GRBG, fourcc `pgAA`, 1600 bytes per line, `sizeimage` 1280000
+- 2 lanes. The table writes `0x31ae=0x0202`. Link 270 MHz, log line `540 Mbps`
+- The crystal is on the module. Do not drive GPIO 35
+- GPIO 34 is XSHUTDOWN, active low. The chip answers only while the pin is high. `cam0_reg` is that same GPIO, so the overlay disables it
+- Soft reset is `0x301a=0x0001`, then 20 ms, then standby `0x301a=0x0018`. Stream on is `0x301a=0x001c` after the table and another 10 ms. Standby is `0x301a=0x0018`
+- The window is `(8, 8)` to `(1287, 807)`. Exposure `0x3012=0x01e0` is 480 lines of the 832-line frame. `0x0202` is the same register
+- The browser preview is the full 1280×800, a few pictures a second
