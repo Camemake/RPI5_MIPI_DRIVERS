@@ -1,6 +1,12 @@
 # Kaimou GS2.3 on Raspberry Pi 5
 
-This folder is the Raspberry Pi 5 driver for the Camemake module that uses the [Kaimou GS2.3](https://www.kaimou-semiconductor.com/), a 2.3-megapixel global-shutter sensor. Kaimou's measured numbers are on the [GS2.3 specification](https://www.kaimou-semiconductor.com/specification), and the short datasheet is [here](https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf). Contact Camemake for the module.
+This folder is the Raspberry Pi 5 driver for the Camemake module that uses the Kaimou GS2.3, a 2.3-megapixel global-shutter sensor. Contact Camemake for the module.
+
+Kaimou:
+
+- https://www.kaimou-semiconductor.com/
+- https://www.kaimou-semiconductor.com/specification
+- https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf
 
 The mode that streamed is 1920×1200, RAW10, GRBG, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The list was written for a 27 MHz clock. The crystal is on the module. The receiver logged `Using a link rate of 405 Mbps`.
 

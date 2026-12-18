@@ -2,7 +2,11 @@
 
 Register map for the Kaimou GS2.3 driver in this folder. It is the 1920×1200 list that streamed on a Raspberry Pi 5, CAM/DISP 0.
 
-Kaimou describes the sensor at [kaimou-semiconductor.com](https://www.kaimou-semiconductor.com/). The measured specification is at [GS2.3 specification](https://www.kaimou-semiconductor.com/specification). The short datasheet is [GS2.3 short datasheet](https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf).
+Kaimou:
+
+- https://www.kaimou-semiconductor.com/
+- https://www.kaimou-semiconductor.com/specification
+- https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf
 
 Access is I2C address `0x30`. The register address is 16 bits. The value is 8 bits. The chip id is the pair at `0x3000` and `0x3001`: `0x20` then `0x21`, so `0x2021`. The revision at `0x3002` on this module is `0x01`.
 

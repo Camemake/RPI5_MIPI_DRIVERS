@@ -251,7 +251,7 @@ Sensor: [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial
 
 ## GS2.3
 
-Sensor: [Kaimou GS2.3](https://www.kaimou-semiconductor.com/). Specification: [GS2.3 specification](https://www.kaimou-semiconductor.com/specification). Contact Camemake for the module.
+Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf. Contact Camemake for the module.
 
 - Compatible `kaimou,gs23`, I2C `0x30`, chip id at `0x3000` is `0x2021`, revision at `0x3002` is `0x01`
 - 1920×1200, RAW10, GRBG, fourcc `pgAA`, 2400 bytes per line, `sizeimage` 2880000

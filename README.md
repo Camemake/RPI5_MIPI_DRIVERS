@@ -107,7 +107,7 @@ The AR0145 preview is color, at the full 1280×800. The crystal on the module is
 
 The AR2020 preview is color, at 640×480 from the 5120×3840 frame. The register list was written for a 20 MHz clock. The crystal is on the module. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. Contact Camemake for this module.
 
-The GS2.3 preview is color, at the full 1920×1200. The crystal on the module is 27 MHz. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. Kaimou describes the sensor at [kaimou-semiconductor.com](https://www.kaimou-semiconductor.com/). Contact Camemake for this module.
+The GS2.3 preview is color, at the full 1920×1200. The crystal on the module is 27 MHz. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. Kaimou: https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf. Contact Camemake for this module.
 
 The IMX586 browser page updates at about 2 pictures a second. Each frame is about 15 MB, and the viewer draws every one. The driver is using the 4000×3000 binned mode, which is the mode that was tested. Sony describes an 8000×6000 array on the sensor page. That mode is not in this package.
 
@@ -165,7 +165,7 @@ Yes. `bash install.sh sc132gs` installs the tested mode: 1080×1280, RAW10, BGGR
 
 ### Is there a Raspberry Pi 5 driver for the Kaimou GS2.3?
 
-Yes. `bash install.sh gs23` installs the tested mode: 1920×1200, RAW10, GRBG, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The list was written for 27 MHz. The crystal is on the module. The chip answers at I2C `0x30`, and the id at `0x3000` is `0x2021`. GPIO 34 is the reset, active low, and the driver holds it high. Do not drive GPIO 35. Kaimou describes the sensor at [kaimou-semiconductor.com](https://www.kaimou-semiconductor.com/), with the measured numbers on the [GS2.3 specification](https://www.kaimou-semiconductor.com/specification). The receiver logged `Using a link rate of 405 Mbps`. The preview is the full picture. Contact Camemake for the module.
+Yes. `bash install.sh gs23` installs the tested mode: 1920×1200, RAW10, GRBG, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The list was written for 27 MHz. The crystal is on the module. The chip answers at I2C `0x30`, and the id at `0x3000` is `0x2021`. GPIO 34 is the reset, active low, and the driver holds it high. Do not drive GPIO 35. Kaimou: https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf. The receiver logged `Using a link rate of 405 Mbps`. The preview is the full picture. Contact Camemake for the module.
 
 ### Is there a Raspberry Pi 5 driver for the onsemi AR2020?
 
