@@ -1,6 +1,6 @@
 # Technical details
 
-These numbers are from a Raspberry Pi 5, CAM/DISP 0. The module crystal is 27 MHz, except the OV5640, the AR1335, and the SC835HAI, whose crystals are 24 MHz. The AR2020 list was written for 20 MHz. That crystal is on the module, and GPIO 35 stays idle. The Pi kernel has no built-in driver for these sensors. The OV9281 is the exception: the kernel's `ov9282` driver matches it and wants a 24 MHz clock, so this package keeps that driver from binding and uses the 27 MHz driver here. The OV5640 driver is the mainline sensor driver, built out of tree, with the power-down pin held low. `rpicam-hello` does not list them. Raw V4L2 is the path that works.
+These numbers are from a Raspberry Pi 5, CAM/DISP 0. The module crystal is 27 MHz, except the OV5640, the OV7251, the AR1335, and the SC835HAI, whose crystals are 24 MHz. The AR2020 list was written for 20 MHz. That crystal is on the module, and GPIO 35 stays idle. The Pi kernel has no built-in driver for these sensors. The OV9281 is one exception: the kernel's `ov9282` driver matches it and wants a 24 MHz clock, so this package keeps that driver from binding and uses the 27 MHz driver here. The OV7251 is the other: this package uses the kernel `ov7251` driver and replaces the overlay so the sensor is on CAM/DISP 0. The OV5640 driver is the mainline sensor driver, built out of tree, with the power-down pin held low. `rpicam-hello` does not list them. Raw V4L2 is the path that works.
 
 The receiver is `rp1-cfe`. A fresh receiver comes up at 640×480. The preview sets the sensor pad, `csi2:0`, and `csi2:4` to the mode below, including `field:none colorspace:raw`, then enables the link `csi2:4 -> rp1-cfe-csi2_ch0`. The capture node is `rp1-cfe-csi2_ch0`. The media device number changes after a reboot. `view.sh` finds it.
 
@@ -33,6 +33,7 @@ The sensor page is the maker's own description of the chip. The row below is the
 | onsemi AR0145CS | [AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/ar0145) | 1280×800 RAW10 GRBG | 2 | 270 MHz |
 | onsemi AR2020 | [AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020) | 5120×3840 RAW10 RGGB | 4 | 860 MHz |
 | Kaimou GS2.3 | [GS2.3](https://www.kaimou-semiconductor.com/) | 1920×1200 RAW10 GRBG | 2 | 202.5 MHz |
+| OMNIVISION OV7251 | [OV7251](https://www.ovt.com/products/ov7251/) | 640×480 mono RAW10 | 1 | 240 MHz |
 
 ## SC450AI
 
@@ -262,3 +263,16 @@ Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaim
 - `0x300e=0x01` is master mode, free running. Slave trigger, pulse-width exposure, the software trigger at `0x3021` bit 0, and the strobe at `0x3127` are in [the register map](cameras/gs23/REGISTERS.md). The streamed list leaves those at their reset values. This connector has no frame-sync wire
 - Line length is 2200. Frame length is 1250. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
 - The browser preview is the full 1920×1200, a few pictures a second
+
+## OV7251
+
+Sensor: [OMNIVISION OV7251](https://www.ovt.com/products/ov7251/). The module is the [OV7251 VGA FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov7251-rpi-ov7251-vga-ff-for-raspberry-pi-1083).
+
+- Compatible `ovti,ov7251`, I2C `0x60`, chip id at `0x300a` is `0x7750`, revision nibble at `0x3029` is `0x7` (1F)
+- 640×480, mono RAW10, fourcc `Y10P`, 800 bytes per line, `sizeimage` 384000
+- 1 lane. Link 240 MHz, log line `480 Mbps`. Pixel rate 48 MHz
+- The list was written for a 24 MHz clock. The crystal is on the module. Do not drive GPIO 35
+- GPIO 34 is `cam0_reg`. The driver raises that pin while the sensor is on
+- Stream on is `0x0100=0x01`. Standby is `0x0100=0x00`. The 30 frame-per-second frame length is 1724 and the line length is 928. Exposure at stream start is 504 lines. Analog gain code is 16
+- Free-running trigger is `0x3666=0x0a` and `0x3c03=0x00`. External trigger, sink, is `0x3666=0x00` and `0x3c03=0x17`
+- A 3 second capture held 88 frames. The browser preview is the full gray 640×480, about 30 pictures a second

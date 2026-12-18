@@ -31,25 +31,26 @@ sudo apt-get update
 sudo apt-get install -y build-essential device-tree-compiler v4l-utils \
   python3-numpy python3-pil
 
-if [ ! -d "/lib/modules/$(uname -r)/build" ]; then
-  sudo apt-get install -y "linux-headers-$(uname -r)" \
-    || sudo apt-get install -y raspberrypi-kernel-headers
-fi
-if [ ! -d "/lib/modules/$(uname -r)/build" ]; then
-  echo
-  echo "The kernel headers for $(uname -r) are not installed."
-  echo "Update the Pi, reboot, and run this script again:"
-  echo "  sudo apt-get update && sudo apt-get full-upgrade"
-  echo "  sudo reboot"
-  exit 1
-fi
-
-make -C "$CAM" -j"$(nproc)"
 dtc -@ -I dts -O dtb -o "$CAM/$SENSOR.dtbo" "$CAM/$SENSOR-overlay.dts"
 gcc -O2 -o "$CAM/livecap" "$CAM/livecap.c"
 
-sudo make -C "/lib/modules/$(uname -r)/build" M="$CAM" modules_install
-sudo depmod -a
+if [ -f "$CAM/Makefile" ]; then
+  if [ ! -d "/lib/modules/$(uname -r)/build" ]; then
+    sudo apt-get install -y "linux-headers-$(uname -r)" \
+      || sudo apt-get install -y raspberrypi-kernel-headers
+  fi
+  if [ ! -d "/lib/modules/$(uname -r)/build" ]; then
+    echo
+    echo "The kernel headers for $(uname -r) are not installed."
+    echo "Update the Pi, reboot, and run this script again:"
+    echo "  sudo apt-get update && sudo apt-get full-upgrade"
+    echo "  sudo reboot"
+    exit 1
+  fi
+  make -C "$CAM" -j"$(nproc)"
+  sudo make -C "/lib/modules/$(uname -r)/build" M="$CAM" modules_install
+  sudo depmod -a
+fi
 
 if [ "$SENSOR" = "ov9281" ]; then
   sudo tee /etc/modprobe.d/ov9281-camemake.conf >/dev/null << 'EOF'
@@ -77,7 +78,7 @@ path = Path(os.environ["CFG"])
 names = {
     "sc450ai", "ox05b1s", "gc4023", "hm2170",
     "sc233hgs", "imx675", "imx586", "ov9281", "ar0234cs", "imx908", "ov5640",
-    "ar1335", "sc835hai", "sc132gs", "ar0145", "ar2020", "gs23",
+    "ar1335", "sc835hai", "sc132gs", "ar0145", "ar2020", "gs23", "ov7251",
 }
 kept = []
 for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
