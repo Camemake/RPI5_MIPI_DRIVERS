@@ -56,7 +56,84 @@ The list writes `0x01` first, waits 1 ms, then writes `0x02`. Near the end it wr
 | 2 | `SLAVE_MOD` | 0 is continuous frame-sync trigger. 1 is a single trigger |
 | 4:3 | `FSYNC_MOD` | In continuous trigger mode, 0 triggers exposure on the active edge, 1 triggers readout, and 3 uses the pulse width as the exposure |
 
-The streamed value is `0x01`: master exposure, image enable set, frame sync not used. This connector has no frame-sync wire. Standby writes `0x00`.
+The streamed value is `0x01`: master exposure, image enable set, frame sync not used. This connector has no frame-sync wire. Standby writes `0x00`. The fields below are the rest of the sync and trigger block. The streamed list does not write them, so they stay at the reset values.
+
+### Sync and trigger
+
+Kaimou describes two ways to run the sensor. Master mode is free running: exposure and readout follow the programmed line length and frame length, and FSYNC is an output. Slave mode takes an external FSYNC. In slave mode FSYNC is an input, and a pulse on that pin still starts the data stream when `IMG_EN` is clear. EFSYNC is a second external frame-sync input. A slave pulse has to be wider than 10 XVCLK cycles. In pulse-width exposure the pulse also has to last at least one line time.
+
+In master mode an exposure or gain written during frame N takes effect in frame N+2.
+
+| Mode | `EXP_MOD` | `SLAVE_MOD` | `FSYNC_MOD` | What the pin does |
+| --- | --- | --- | --- | --- |
+| Master, free running | 0 | 0 | 0 | FSYNC is an output. Frames follow `HTS` and `VTS`. The streamed byte `0x01` is this mode with `IMG_EN` set |
+| Continuous trigger | 1 | 0 | 0 | Each active FSYNC edge starts an exposure. The frame rate follows the pulse rate. With no pulse the sensor waits |
+| Readout trigger | 1 | 0 | 1 | The active FSYNC edge starts readout |
+| Pulse-width exposure | 1 | 0 | 3 | Exposure time equals the FSYNC pulse width |
+| Single trigger | 1 | 1 | 0 | One FSYNC pulse synchronizes the sensor. After that pulse it continues on the programmed frame timing |
+
+`FSYNC_MOD` applies in continuous trigger mode. The register list defines values 0, 1, and 3.
+
+#### `0x300c` pad polarity
+
+Reset value `0x1d`.
+
+| Bit | Name | Function |
+| --- | --- | --- |
+| 2 | `FSYNC_SEL` | FSYNC edge. 0 is falling. 1 is rising. The reset value selects rising |
+| 3 | `EFSYNC_SEL` | EFSYNC edge. 0 is falling. 1 is rising. The reset value selects rising |
+| 4 | strobe pad | Strobe-pad edge. 0 is falling. 1 is rising. The reset value selects rising |
+| 0 | `EN_PWDN` | 1 makes the sensor follow the external power-down pin |
+| 1 | `PWDN_SEL` | 0 is active-low power down. 1 is active high |
+| 5 | `IIC_SLAVE_ID_SEL` | 0 answers the default I2C address. 1 answers the address selected by the address strap |
+
+#### `0x3011` to `0x3014` frame-sync delay
+
+`FSYNC_DELAY` is a 32-bit count of XVCLK cycles, with the high byte at `0x3011` and the low byte at `0x3014`. XVCLK is the 24 MHz or 27 MHz reference. The register list gives a range of 0 to 178 seconds. The reset value is 0.
+
+#### `0x3015` and `0x3016` frame-sync start point
+
+`FSYNC_ST_PNT` is 16 bits, high byte at `0x3015` and low byte at `0x3016`. The reset value is 0. The register list does not give a unit for this field.
+
+#### `0x3021` software trigger
+
+Bit 0 is `FSYNC_SOFT`, write-1-to-trigger. Writing 1 fires one image capture while the sensor is in slave exposure mode. The bit clears itself. The streamed list writes `0xc0` and later `0x0c`. Bit 0 stays 0 in both of those bytes, so the software trigger is not used. Bit 2 of `0x0c` is `SR_ST`, the trigger that copies analog registers. Bit 3 is `DC_SR_ST`.
+
+#### `0x3024` trigger flag
+
+Bit 1 is `FSYNC_FLAG`, read only. 0 is idle. 1 means a slave-mode trigger is active. Bit 0 is `IMG_STOP_STATUS`, and it reads 1 when the stream has stopped.
+
+#### `0x3029` to `0x302b` frame-sync debounce
+
+`FSYNC_WAIT_CNT` is the debounce time for a pad FSYNC. Bits 18:16 are `0x3029` bits 2:0, bits 15:8 are `0x302a`, and bits 7:0 are `0x302b`. The reset value is 10.
+
+#### `0x302c` to `0x302e` frame-sync output
+
+These apply when FSYNC is the master-mode output.
+
+| Register | Name | Reset | Function |
+| --- | --- | --- | --- |
+| `0x302c` bit 0 | `FSYNC_OUT_POL` | 1 | Output polarity |
+| `0x302d` | `FSYNC_OUT_LEN` high | `0x00` | Output pulse width, high byte |
+| `0x302e` | `FSYNC_OUT_LEN` low | `0x01` | Output pulse width, low byte. The reset width is 1 |
+
+#### `0x3127` to `0x312f` strobe
+
+`STROBE_EN` is the flash-illumination output. The reset value of `0x3127` is `0x30`, which leaves the strobe off, in automatic mode, active high.
+
+| Bits of `0x3127` | Name | Function |
+| --- | --- | --- |
+| 0 | `STROBE_EN` | 1 enables the strobe output |
+| 2:1 | `STROBE_MOD` | 0 automatic, 1 manual, 2 register pass-through |
+| 3 | `STROBE_ST_MOD` | Start-point direction. 0 is earlier than the last-row exposure. 1 is later |
+| 4 | `STROBE_END_MOD` | End-point direction. 0 is earlier than the last-row exposure. 1 is later. The reset value is 1 |
+| 5 | `STROBE_POL` | 1 is active high. 0 is active low. The reset value is 1 |
+
+In manual mode the start point is `STROBE_ST_PNT` at `0x3128` and `0x3129`, and the end point is `STROBE_END_PNT` at `0x312a` and `0x312b`. Both reset to `0xffff`. `STROBE_ST_SYNC_ROW` at `0x312c` bits 3:0 and `0x312d` is how many lines the start point moves. `STROBE_END_SYNC_ROW` at `0x312e` bits 3:0 and `0x312f` is the same count for the end point. Both reset to 0.
+
+#### `0x3125` long exposure
+
+Bit 0 is `GRE_VTS_EN`. 1 makes the frame length grow when the exposure is longer than `VTS`. The reset value is 0, so the frame length stays at the programmed 1250 lines. Bits 7:1 are `GRE_VTS_GAP`, the gap in lines between the end of the frame and the exposure during that extension. The reset value of the byte is `0x24`, so the gap is 18 lines.
 
 ### `0x3007` mirror
 

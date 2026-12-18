@@ -259,5 +259,6 @@ Sensor: [Kaimou GS2.3](https://www.kaimou-semiconductor.com/). Specification: [G
 - The list was written for a 27 MHz clock. The crystal is on the module. Do not drive GPIO 35
 - GPIO 34 is the reset, active low. The chip answers only while the pin is high. `cam0_reg` is that same GPIO, so the overlay disables it
 - The list writes `0x3006=0x01`, waits 1 ms, then `0x3006=0x02`. Stream on is `0x300e=0x01` after `0x3006=0x00` and another 1 ms. Standby is `0x300e=0x00`
+- `0x300e=0x01` is master mode, free running. Slave trigger, pulse-width exposure, the software trigger at `0x3021` bit 0, and the strobe at `0x3127` are in [the register map](cameras/gs23/REGISTERS.md). The streamed list leaves those at their reset values. This connector has no frame-sync wire
 - Line length is 2200. Frame length is 1250. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
 - The browser preview is the full 1920×1200, a few pictures a second
