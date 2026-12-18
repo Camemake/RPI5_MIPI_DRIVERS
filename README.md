@@ -91,7 +91,7 @@ All of the Raspberry Pi modules are listed at [Raspberry Pi MIPI camera modules]
 
 The OX05B1S preview looks magenta. That sensor sees infrared as well as color, and this simple viewer does not separate the infrared. A magenta picture means the camera is streaming.
 
-The OV9281 preview is gray. It is a monochrome global-shutter sensor. OMNIVISION's page lists 120 frames per second at a 24 MHz clock. This module's crystal is 27 MHz, and the tested link is 450 MHz. The Pi's own OV9281 overlay is for the other camera socket and a 24 MHz clock. `install.sh` keeps that in-kernel driver from binding.
+The OV9281 preview is gray, at the full 1280×800, about 20 frames a second. It is a monochrome global-shutter sensor. OMNIVISION's page lists 120 frames per second at a 24 MHz clock. This module's crystal is 27 MHz, and the tested link is 450 MHz. GPIO 34 is the camera-power pin and the driver raises it while the sensor is on. Do not drive a clock into GPIO 35. The Pi's own OV9281 overlay is for the other camera socket and a 24 MHz clock. `install.sh` keeps that in-kernel driver from binding. The module is the [OV9281 1MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov9281-rpi-ov9281-1mp-ff-for-raspberry-pi-1107).
 
 The AR0234CS preview is color, at the full 1920×1200. onsemi lists 120 frames per second for that size. The register list was written for a 24 MHz clock, and this module's crystal is 27 MHz, so the tested link is 506.25 MHz. The page updates a few times a second because it draws every pixel.
 
@@ -199,7 +199,7 @@ Yes. `bash install.sh ov5640` installs the tested mode: 640×480, UYVY, 2 MIPI l
 
 ### Is there a Raspberry Pi 5 driver for the OMNIVISION OV9281?
 
-Yes. `bash install.sh ov9281` installs the tested mode: 1280×800, mono RAW10, 2 MIPI lanes, 450 MHz link, on CAM/DISP 0. The picture is gray. OMNIVISION describes the sensor at [OV9281](https://www.ovt.com/products/ov9281/). The Pi kernel also has an `ov9282` driver for this chip, and that driver wants a 24 MHz clock. This package uses the module's 27 MHz crystal and keeps the in-kernel driver from binding.
+Yes. `bash install.sh ov9281` installs the tested mode: 1280×800, mono RAW10, 2 MIPI lanes, 450 MHz link, on CAM/DISP 0. The list was written for 24 MHz and 800 Mbps per lane. The crystal is on the module, so the link used here is 450 MHz. The chip answers at I2C `0x60`, and the id at `0x300a` is `0x9281`. GPIO 34 is the camera-power pin, and the driver raises it while the sensor is on. Do not drive GPIO 35. OMNIVISION describes the sensor at [OV9281](https://www.ovt.com/products/ov9281/). The module is the [OV9281 1MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov9281-rpi-ov9281-1mp-ff-for-raspberry-pi-1107). The Pi kernel also has an `ov9282` driver for this chip, and that driver wants a 24 MHz clock. This package keeps that driver from binding. The receiver logged `Using a link rate of 900 Mbps`. A 3 second capture held 354 frames. The preview is the full gray picture, about 20 frames a second.
 
 ### Why is the OMNIVISION OX05B1S picture magenta?
 
