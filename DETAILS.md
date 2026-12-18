@@ -8,7 +8,7 @@ The link number below is the V4L2 link frequency programmed into the receiver. T
 
 Packed RAW10 fourcc letters are case-sensitive. `pgAA` is GRBG. `pGAA` is GBRG, and the receiver rejects it. Mono RAW10 is `Y10P`.
 
-The boot file needs `camera_auto_detect=0` and exactly one of these overlays. The overlay enables `i2c0if`, `i2c0mux`, and `cam0_clk` at the module crystal rate, puts the sensor on `i2c_csi_dsi0`, and connects it to `csi0`. Supplies are `avdd` from `cam0_reg`, and `dovdd` and `dvdd` from `cam_dummy_reg`. The clock name is `xclk`. The OV5640 overlay does not use `cam0_reg`: that GPIO is the sensor's power-down pin and has to stay low. The AR1335, SC835HAI, SC132GS, AR0145, and AR2020 overlays do not use `cam0_reg` either: that GPIO is the reset and has to stay high. Do not drive GPIO 35 on those modules. The crystal is the clock.
+The boot file needs `camera_auto_detect=0` and exactly one of these overlays. The overlay enables `i2c0if`, `i2c0mux`, and `cam0_clk` at the module crystal rate, puts the sensor on `i2c_csi_dsi0`, and connects it to `csi0`. Supplies are `avdd` from `cam0_reg`, and `dovdd` and `dvdd` from `cam_dummy_reg`. The clock name is `xclk`. The OV5640 overlay does not use `cam0_reg`: that GPIO is the sensor's power-down pin and has to stay low. The AR1335, SC835HAI, SC132GS, AR0145, AR2020, and GS2.3 overlays do not use `cam0_reg` either: that GPIO is the reset and has to stay high. Do not drive GPIO 35 on those modules. The crystal is the clock.
 
 Register address is 16 bits. The value is 8 bits, except on the AR0234CS, the AR1335, and the AR0145, where the value is 16 bits. The AR2020 uses both widths. Each row in its list is marked 8-bit or 16-bit.
 
@@ -32,6 +32,7 @@ The sensor page is the maker's own description of the chip. The row below is the
 | SmartSens SC132GS | [SC132GS](https://www.smartsenstech.com/en/gs_products) | 1080×1280 RAW10 BGGR | 2 | 202.5 MHz |
 | onsemi AR0145CS | [AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/ar0145) | 1280×800 RAW10 GRBG | 2 | 270 MHz |
 | onsemi AR2020 | [AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020) | 5120×3840 RAW10 RGGB | 4 | 860 MHz |
+| Kaimou GS2.3 | [GS2.3](https://www.kaimou-semiconductor.com/) | 1920×1200 RAW10 GRBG | 2 | 202.5 MHz |
 
 ## SC450AI
 
@@ -247,3 +248,16 @@ Sensor: [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial
 - The list starts with a 400 to 500 ms wait, then writes standby `0x0100=0x00`. Stream on is `0x0100=0x01` near the end, then `0x44d6=0xb206`. Stop writes `0x0100=0x00`. Horizontal mirror is `0x0101=0x01`
 - Line length is 11760. Frame length is 3880. Exposure in the table is 3892 lines. Analog gain `0x3062` is not in the table. The gain range used with that control is 0 to 127
 - The browser preview keeps one color block out of every 4 by 4, 640×480, several pictures a second
+
+## GS2.3
+
+Sensor: [Kaimou GS2.3](https://www.kaimou-semiconductor.com/). Specification: [GS2.3 specification](https://www.kaimou-semiconductor.com/specification). Contact Camemake for the module.
+
+- Compatible `kaimou,gs23`, I2C `0x30`, chip id at `0x3000` is `0x2021`, revision at `0x3002` is `0x01`
+- 1920×1200, RAW10, GRBG, fourcc `pgAA`, 2400 bytes per line, `sizeimage` 2880000
+- 2 lanes. The table writes `0x4e02=0x02` and `0x4e03=0x13`. Link 202.5 MHz, log line `405 Mbps`
+- The list was written for a 27 MHz clock. The crystal is on the module. Do not drive GPIO 35
+- GPIO 34 is the reset, active low. The chip answers only while the pin is high. `cam0_reg` is that same GPIO, so the overlay disables it
+- The list writes `0x3006=0x01`, waits 1 ms, then `0x3006=0x02`. Stream on is `0x300e=0x01` after `0x3006=0x00` and another 1 ms. Standby is `0x300e=0x00`
+- Line length is 2200. Frame length is 1250. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
+- The browser preview is the full 1920×1200, a few pictures a second

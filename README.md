@@ -1,6 +1,6 @@
 # Raspberry Pi 5 MIPI camera drivers
 
-Camemake publishes these open-source MIPI CSI-2 drivers for its Raspberry Pi camera modules. Each driver was tested on a Raspberry Pi 5, on the socket printed CAM/DISP 0, and produced a picture. The sensors are the SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, and onsemi AR2020.
+Camemake publishes these open-source MIPI CSI-2 drivers for its Raspberry Pi camera modules. Each driver was tested on a Raspberry Pi 5, on the socket printed CAM/DISP 0, and produced a picture. The sensors are the SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, and Kaimou GS2.3.
 
 The Raspberry Pi camera app does not list these modules. The picture is a browser page on port 8090. Raw V4L2 is the path that works: a Linux kernel module, a device-tree overlay, and the preview in this repository.
 
@@ -83,6 +83,7 @@ The sensor link goes to the company that makes the chip. That page describes the
 | [SC132GS](cameras/sc132gs/README.md) | [SmartSens SC132GS](https://www.smartsenstech.com/en/gs_products) | [1MP for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-sc132gs-rpi-sc132gs-1mp-ff-for-raspberry-pi-1101) | `bash install.sh sc132gs` |
 | [AR0145](cameras/ar0145/README.md) | [onsemi AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/ar0145) | Contact Camemake | `bash install.sh ar0145` |
 | [AR2020](cameras/ar2020/README.md) | [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020) | Contact Camemake | `bash install.sh ar2020` |
+| [GS2.3](cameras/gs23/README.md) | [Kaimou GS2.3](https://www.kaimou-semiconductor.com/) | Contact Camemake | `bash install.sh gs23` |
 
 All of the Raspberry Pi modules are listed at [Raspberry Pi MIPI camera modules](https://www.camemake.eu/raspberry-pi-camera-modules-rpi). Chip id, lanes, link frequency, and the packed format are in [DETAILS.md](DETAILS.md).
 
@@ -106,6 +107,8 @@ The AR0145 preview is color, at the full 1280×800. The crystal on the module is
 
 The AR2020 preview is color, at 640×480 from the 5120×3840 frame. The register list was written for a 20 MHz clock. The crystal is on the module. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. Contact Camemake for this module.
 
+The GS2.3 preview is color, at the full 1920×1200. The crystal on the module is 27 MHz. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. Kaimou describes the sensor at [kaimou-semiconductor.com](https://www.kaimou-semiconductor.com/). Contact Camemake for this module.
+
 The IMX586 browser page updates at about 2 pictures a second. Each frame is about 15 MB, and the viewer draws every one. The driver is using the 4000×3000 binned mode, which is the mode that was tested. Sony describes an 8000×6000 array on the sensor page. That mode is not in this package.
 
 ## If the page stays black
@@ -113,7 +116,7 @@ The IMX586 browser page updates at about 2 pictures a second. Each frame is abou
 Run this and read the last lines that mention your camera:
 
 ```bash
-dmesg | grep -i -E "sc450ai|ox05b1s|gc4023|hm2170|sc233hgs|imx675|imx586|ov9281|ar0234cs|imx908|ov5640|ar1335|sc835hai|sc132gs|ar0145|ar2020"
+dmesg | grep -i -E "sc450ai|ox05b1s|gc4023|hm2170|sc233hgs|imx675|imx586|ov9281|ar0234cs|imx908|ov5640|ar1335|sc835hai|sc132gs|ar0145|ar2020|gs23"
 ```
 
 - A line with the chip id means the Pi sees the module. Run `bash view.sh` with the same name.
@@ -126,7 +129,7 @@ A new driver starts at the next reboot. Do not unload the camera driver while a 
 
 ### Which Raspberry Pi 5 cameras are in this repository?
 
-Sixteen Camemake MIPI modules: SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, and onsemi AR2020. Install the one that matches the module, with `bash install.sh` and the name from the table.
+Seventeen Camemake MIPI modules: SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, and Kaimou GS2.3. Install the one that matches the module, with `bash install.sh` and the name from the table.
 
 ### Where do these drivers plug in?
 
@@ -159,6 +162,10 @@ Yes. `bash install.sh ar1335` installs the tested mode: 4208×3120, RAW10, GRBG,
 ### Is there a Raspberry Pi 5 driver for the SmartSens SC132GS?
 
 Yes. `bash install.sh sc132gs` installs the tested mode: 1080×1280, RAW10, BGGR, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The crystal on the module is 27 MHz. The chip answers at I2C `0x30`, and the id at `0x3107` is `0x0132`. GPIO 34 is PWDN, active low, and the driver holds it high. Do not drive GPIO 35. SmartSens lists this sensor on its [global-shutter page](https://www.smartsenstech.com/en/gs_products). The preview is half of that picture, about 17 frames a second.
+
+### Is there a Raspberry Pi 5 driver for the Kaimou GS2.3?
+
+Yes. `bash install.sh gs23` installs the tested mode: 1920×1200, RAW10, GRBG, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The list was written for 27 MHz. The crystal is on the module. The chip answers at I2C `0x30`, and the id at `0x3000` is `0x2021`. GPIO 34 is the reset, active low, and the driver holds it high. Do not drive GPIO 35. Kaimou describes the sensor at [kaimou-semiconductor.com](https://www.kaimou-semiconductor.com/), with the measured numbers on the [GS2.3 specification](https://www.kaimou-semiconductor.com/specification). The receiver logged `Using a link rate of 405 Mbps`. The preview is the full picture. Contact Camemake for the module.
 
 ### Is there a Raspberry Pi 5 driver for the onsemi AR2020?
 
