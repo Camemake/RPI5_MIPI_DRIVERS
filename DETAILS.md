@@ -1,6 +1,6 @@
 # Technical details
 
-These numbers are from a Raspberry Pi 5, CAM/DISP 0. The module crystal is 27 MHz, except the OV5640, the OV7251, the AR1335, and the SC835HAI, whose crystals are 24 MHz. The AR2020 list was written for 20 MHz. That crystal is on the module, and GPIO 35 stays idle. The Pi kernel has no built-in driver for these sensors. The OV9281 is one exception: the kernel's `ov9282` driver matches it and wants a 24 MHz clock, so this package keeps that driver from binding and uses the 27 MHz driver here. The OV7251 is the other: this package uses the kernel `ov7251` driver and replaces the overlay so the sensor is on CAM/DISP 0. The OV5640 driver is the mainline sensor driver, built out of tree, with the power-down pin held low. `rpicam-hello` does not list them. Raw V4L2 is the path that works.
+These numbers are from a Raspberry Pi 5, CAM/DISP 0. The module crystal is 27 MHz, except the OV5640, the OV7251, the AR1335, and the SC835HAI, whose crystals are 24 MHz. The AR2020 list was written for 20 MHz. The Mira220 crystal is 38.4 MHz. Those crystals are on the module, and GPIO 35 stays idle. The Pi kernel has no built-in driver for these sensors. The OV9281 is one exception: the kernel's `ov9282` driver matches it and wants a 24 MHz clock, so this package keeps that driver from binding and uses the 27 MHz driver here. The OV7251 is the other: this package uses the kernel `ov7251` driver and replaces the overlay so the sensor is on CAM/DISP 0. The OV5640 driver is the mainline sensor driver, built out of tree, with the power-down pin held low. `rpicam-hello` does not list them. Raw V4L2 is the path that works.
 
 The receiver is `rp1-cfe`. A fresh receiver comes up at 640×480. The preview sets the sensor pad, `csi2:0`, and `csi2:4` to the mode below, including `field:none colorspace:raw`, then enables the link `csi2:4 -> rp1-cfe-csi2_ch0`. The capture node is `rp1-cfe-csi2_ch0`. The media device number changes after a reboot. `view.sh` finds it.
 
@@ -34,6 +34,7 @@ The sensor page is the maker's own description of the chip. The row below is the
 | onsemi AR2020 | [AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020) | 5120×3840 RAW10 RGGB | 4 | 860 MHz |
 | Kaimou GS2.3 | [GS2.3](https://www.kaimou-semiconductor.com/) | 1920×1200 RAW10 GRBG | 2 | 202.5 MHz |
 | OMNIVISION OV7251 | [OV7251](https://www.ovt.com/products/ov7251/) | 640×480 mono RAW10 | 1 | 240 MHz |
+| ams OSRAM Mira220 | [Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220) | 1600×1400 RAW12 GRBG | 2 | 750 MHz |
 
 ## SC450AI
 
@@ -276,3 +277,15 @@ Sensor: [OMNIVISION OV7251](https://www.ovt.com/products/ov7251/). The module is
 - Stream on is `0x0100=0x01`. Standby is `0x0100=0x00`. The 30 frame-per-second frame length is 1724 and the line length is 928. Exposure at stream start is 504 lines. Analog gain code is 16
 - Free-running trigger is `0x3666=0x0a` and `0x3c03=0x00`. External trigger, sink, is `0x3666=0x00` and `0x3c03=0x17`
 - A 3 second capture held 88 frames. The browser preview is the full gray 640×480, about 30 pictures a second
+
+## Mira220
+
+Sensor: [ams OSRAM Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220). The datasheet is [Mira220 1/2.7” 2.2 MP NIR enhanced global shutter image sensor](https://look.ams-osram.com/m/7591efdbe4af32dc/original/Mira220-1-2-7-2-2-MP-NIR-enhanced-global-shutter-image-sensor.pdf). Contact Camemake for the module.
+
+- Compatible `ams,mira220`, I2C `0x54`. OTP address `0x3a` has to be `0x01` or `0x02`. This module probed, and the pad format is GRBG
+- 1600×1400, RAW12, GRBG, fourcc `pgCC`, 2400 bytes per line, `sizeimage` 3360000
+- 2 lanes. `0x6012` = `0x01`. Link 750 MHz, log line `1500 Mbps`. The clock lane is continuous
+- The crystal on the module is 38.4 MHz. The driver rejects any other rate. Do not drive GPIO 35
+- GPIO 34 is `cam0_reg`, the `vana` supply. The driver raises that pin while the sensor is on. `vdig` and `vddl` are `cam_dummy_reg`. The overlay does not define a reset GPIO
+- Stream on is `0x1003` = `0x10`, then `0x1002` = `0x04`, then `0x10f0` = `0x01`. Stop is `0x1003` = `0x02` and `0x10f0` = `0x00`. Row length is 304. Vertical blank is 17. Exposure at stream start is 1000 lines
+- An 8-frame capture filled every buffer. The browser preview is half of 1600×1400, about 6 pictures a second

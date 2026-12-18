@@ -1,6 +1,6 @@
 # Raspberry Pi 5 MIPI camera drivers
 
-Camemake publishes these open-source MIPI CSI-2 drivers for its Raspberry Pi camera modules. Each driver was tested on a Raspberry Pi 5, on the socket printed CAM/DISP 0, and produced a picture. The sensors are the SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, Kaimou GS2.3, and OMNIVISION OV7251.
+Camemake publishes these open-source MIPI CSI-2 drivers for its Raspberry Pi camera modules. Each driver was tested on a Raspberry Pi 5, on the socket printed CAM/DISP 0, and produced a picture. The sensors are the SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, Kaimou GS2.3, OMNIVISION OV7251, and ams OSRAM Mira220.
 
 The Raspberry Pi camera app does not list these modules. The picture is a browser page on port 8090. Raw V4L2 is the path that works: a Linux kernel module, a device-tree overlay, and the preview in this repository.
 
@@ -85,6 +85,7 @@ The sensor link goes to the company that makes the chip. That page describes the
 | [AR2020](cameras/ar2020/README.md) | [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020) | [20MP for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ar2020-rpi-ar2020-20mp-ff-for-raspberry-pi-1110) | `bash install.sh ar2020` |
 | [GS2.3](cameras/gs23/README.md) | [Kaimou GS2.3](https://www.kaimou-semiconductor.com/) | [2.3MP global shutter](https://www.kaimou-semiconductor.com/) | `bash install.sh gs23` |
 | [OV7251](cameras/ov7251/README.md) | [OMNIVISION OV7251](https://www.ovt.com/products/ov7251/) | [VGA for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov7251-rpi-ov7251-vga-ff-for-raspberry-pi-1083) | `bash install.sh ov7251` |
+| [Mira220](cameras/mira220/README.md) | [ams OSRAM Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220) | Contact Camemake | `bash install.sh mira220` |
 
 All of the Raspberry Pi modules are listed at [Raspberry Pi MIPI camera modules](https://www.camemake.eu/raspberry-pi-camera-modules-rpi). Chip id, lanes, link frequency, and the packed format are in [DETAILS.md](DETAILS.md).
 
@@ -112,6 +113,8 @@ The GS2.3 preview is color, at the full 1920×1200. The crystal on the module is
 
 The OV7251 preview is gray, at the full 640×480, about 30 frames a second. It is a monochrome global-shutter sensor. The crystal on the module is 24 MHz. GPIO 34 is the camera-power pin and the driver raises it while the sensor is on. Do not drive a clock into GPIO 35. The module is the [OV7251 VGA FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov7251-rpi-ov7251-vga-ff-for-raspberry-pi-1083).
 
+The Mira220 preview is color, at half of 1600×1400, about 6 frames a second. It is a global-shutter sensor. The crystal on the module is 38.4 MHz. GPIO 34 is the camera-power pin and the driver raises it while the sensor is on. Do not drive a clock into GPIO 35. ams OSRAM: https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220 and https://look.ams-osram.com/m/7591efdbe4af32dc/original/Mira220-1-2-7-2-2-MP-NIR-enhanced-global-shutter-image-sensor.pdf. Contact Camemake for the module.
+
 The IMX586 browser page updates at about 2 pictures a second. Each frame is about 15 MB, and the viewer draws every one. The driver is using the 4000×3000 binned mode, which is the mode that was tested. Sony describes an 8000×6000 array on the sensor page. That mode is not in this package.
 
 ## If the page stays black
@@ -119,7 +122,7 @@ The IMX586 browser page updates at about 2 pictures a second. Each frame is abou
 Run this and read the last lines that mention your camera:
 
 ```bash
-dmesg | grep -i -E "sc450ai|ox05b1s|gc4023|hm2170|sc233hgs|imx675|imx586|ov9281|ar0234cs|imx908|ov5640|ar1335|sc835hai|sc132gs|ar0145|ar2020|gs23|ov7251"
+dmesg | grep -i -E "sc450ai|ox05b1s|gc4023|hm2170|sc233hgs|imx675|imx586|ov9281|ar0234cs|imx908|ov5640|ar1335|sc835hai|sc132gs|ar0145|ar2020|gs23|ov7251|mira220"
 ```
 
 - A line with the chip id means the Pi sees the module. Run `bash view.sh` with the same name.
@@ -132,7 +135,7 @@ A new driver starts at the next reboot. Do not unload the camera driver while a 
 
 ### Which Raspberry Pi 5 cameras are in this repository?
 
-Eighteen Camemake MIPI modules: SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, Kaimou GS2.3, and OMNIVISION OV7251. Install the one that matches the module, with `bash install.sh` and the name from the table.
+Nineteen Camemake MIPI modules: SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, Kaimou GS2.3, OMNIVISION OV7251, and ams OSRAM Mira220. Install the one that matches the module, with `bash install.sh` and the name from the table.
 
 ### Where do these drivers plug in?
 
@@ -165,6 +168,10 @@ Yes. `bash install.sh ar1335` installs the tested mode: 4208×3120, RAW10, GRBG,
 ### Is there a Raspberry Pi 5 driver for the SmartSens SC132GS?
 
 Yes. `bash install.sh sc132gs` installs the tested mode: 1080×1280, RAW10, BGGR, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The crystal on the module is 27 MHz. The chip answers at I2C `0x30`, and the id at `0x3107` is `0x0132`. GPIO 34 is PWDN, active low, and the driver holds it high. Do not drive GPIO 35. SmartSens lists this sensor on its [global-shutter page](https://www.smartsenstech.com/en/gs_products). The preview is half of that picture, about 17 frames a second.
+
+### Is there a Raspberry Pi 5 driver for the ams OSRAM Mira220?
+
+Yes. `bash install.sh mira220` installs the tested mode: 1600×1400, RAW12, GRBG, 2 MIPI lanes, 750 MHz link, on CAM/DISP 0. The crystal on the module is 38.4 MHz. The chip answers at I2C `0x54`. GPIO 34 is the camera-power pin, and the driver raises it while the sensor is on. Do not drive GPIO 35. ams OSRAM describes the sensor at [Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220). The datasheet is [Mira220 1/2.7” 2.2 MP NIR enhanced global shutter image sensor](https://look.ams-osram.com/m/7591efdbe4af32dc/original/Mira220-1-2-7-2-2-MP-NIR-enhanced-global-shutter-image-sensor.pdf). The catalog rate on that page is 90 frames per second, and the catalog output rate is 1500 Mbps. The receiver logged `Using a link rate of 1500 Mbps`. An 8-frame capture filled every buffer. The preview is half of that picture, about 6 frames a second. Contact Camemake for the module.
 
 ### Is there a Raspberry Pi 5 driver for the OMNIVISION OV7251?
 
