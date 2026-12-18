@@ -238,7 +238,7 @@ Sensor: [onsemi AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/
 
 ## AR2020
 
-Sensor: [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020). Contact Camemake for the module.
+Sensor: [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020). The module is the [AR2020 20MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ar2020-rpi-ar2020-20mp-ff-for-raspberry-pi-1110).
 
 - Compatible `onnn,ar2020`, I2C `0x36`, chip id at `0x0016` is `0x0653`
 - 5120×3840, RAW10, RGGB, fourcc `pRAA`, 6400 bytes per line, `sizeimage` 24576000
@@ -251,7 +251,7 @@ Sensor: [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial
 
 ## GS2.3
 
-Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf. Contact Camemake for the module.
+Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf.
 
 - Compatible `kaimou,gs23`, I2C `0x30`, chip id at `0x3000` is `0x2021`, revision at `0x3002` is `0x01`
 - 1920×1200, RAW10, GRBG, fourcc `pgAA`, 2400 bytes per line, `sizeimage` 2880000

@@ -1,6 +1,6 @@
 # onsemi AR2020 on Raspberry Pi 5
 
-This folder is the Raspberry Pi 5 driver for the Camemake module that uses the [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020), a 20-megapixel rolling-shutter sensor. Contact Camemake for the module.
+This folder is the Raspberry Pi 5 driver for the Camemake module that uses the [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020), a 20-megapixel rolling-shutter sensor. The module is the [AR2020 20MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ar2020-rpi-ar2020-20mp-ff-for-raspberry-pi-1110).
 
 The mode that streamed is 5120×3840, RAW10, RGGB, 4 MIPI lanes, 860 MHz link, on CAM/DISP 0. The register list was written for a 20 MHz clock. The crystal is on the module. A 3 frame capture filled every buffer. The receiver logged `Using a link rate of 1720 Mbps`.
 

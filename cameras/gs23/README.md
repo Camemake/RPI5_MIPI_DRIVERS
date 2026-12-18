@@ -1,6 +1,6 @@
 # Kaimou GS2.3 on Raspberry Pi 5
 
-This folder is the Raspberry Pi 5 driver for the Camemake module that uses the Kaimou GS2.3, a 2.3-megapixel global-shutter sensor. Contact Camemake for the module.
+This folder is the Raspberry Pi 5 driver for the Kaimou GS2.3, a 2.3-megapixel global-shutter sensor. The sensor page is https://www.kaimou-semiconductor.com/.
 
 Kaimou:
 
