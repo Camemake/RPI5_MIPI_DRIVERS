@@ -834,5 +834,3 @@ The row at `0x3602` opens the analog timing block. The following `0x36` page is 
 - `0x3102` = `0x02` `EXP`
 - `0x3103` = `0x52` `EXP`
 - `0x300e` = `0x01` `FSYNC_MOD, SLAVE_MOD, EXP_MOD, IMG_EN`
-
-580 of the register rows have a name in the GS2.3 register list or in the mode file.
