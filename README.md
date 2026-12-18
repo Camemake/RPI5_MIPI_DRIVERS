@@ -86,6 +86,7 @@ The sensor link goes to the company that makes the chip. That page describes the
 | [GS2.3](cameras/gs23/README.md) | [Kaimou GS2.3](https://www.kaimou-semiconductor.com/) | [2.3MP global shutter](https://www.kaimou-semiconductor.com/) | `bash install.sh gs23` |
 | [OV7251](cameras/ov7251/README.md) | [OMNIVISION OV7251](https://www.ovt.com/products/ov7251/) | [VGA for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov7251-rpi-ov7251-vga-ff-for-raspberry-pi-1083) | `bash install.sh ov7251` |
 | [Mira220](cameras/mira220/README.md) | [ams OSRAM Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220) | Contact Camemake | `bash install.sh mira220` |
+| [SC855SL](cameras/sc855sl/README.md) | [SmartSens SC855SL](https://www.smartsenstech.com/en/sl_products) | [SC850SL](https://www.camemaker.com/shop/sc850sl-smartsens-sc850sl-8mp-smartclarity-2-rolling-60fps-2037) | `bash install.sh sc855sl` |
 
 All of the Raspberry Pi modules are listed at [Raspberry Pi MIPI camera modules](https://www.camemake.eu/raspberry-pi-camera-modules-rpi). Chip id, lanes, link frequency, and the packed format are in [DETAILS.md](DETAILS.md).
 
@@ -115,6 +116,8 @@ The OV7251 preview is gray, at the full 640×480, about 30 frames a second. It i
 
 The Mira220 preview is color, at half of 1600×1400, about 6 frames a second. It is a global-shutter sensor. The crystal on the module is 38.4 MHz. GPIO 34 is the camera-power pin and the driver raises it while the sensor is on. Do not drive a clock into GPIO 35. ams OSRAM: https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220 and https://look.ams-osram.com/m/7591efdbe4af32dc/original/Mira220-1-2-7-2-2-MP-NIR-enhanced-global-shutter-image-sensor.pdf. Contact Camemake for the module.
 
+The SC855SL preview is color, at half of 3840×2160, about 2 frames a second. It replaces the SC850SL, and the module is sold as the [SC850SL](https://www.camemaker.com/shop/sc850sl-smartsens-sc850sl-8mp-smartclarity-2-rolling-60fps-2037). The die reads `0xb19f`. The crystal on the module is 24 MHz. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. SmartSens lists it on the [SL series page](https://www.smartsenstech.com/en/sl_products).
+
 The IMX586 browser page updates at about 2 pictures a second. Each frame is about 15 MB, and the viewer draws every one. The driver is using the 4000×3000 binned mode, which is the mode that was tested. Sony describes an 8000×6000 array on the sensor page. That mode is not in this package.
 
 ## If the page stays black
@@ -122,7 +125,7 @@ The IMX586 browser page updates at about 2 pictures a second. Each frame is abou
 Run this and read the last lines that mention your camera:
 
 ```bash
-dmesg | grep -i -E "sc450ai|ox05b1s|gc4023|hm2170|sc233hgs|imx675|imx586|ov9281|ar0234cs|imx908|ov5640|ar1335|sc835hai|sc132gs|ar0145|ar2020|gs23|ov7251|mira220"
+dmesg | grep -i -E "sc450ai|ox05b1s|gc4023|hm2170|sc233hgs|imx675|imx586|ov9281|ar0234cs|imx908|ov5640|ar1335|sc835hai|sc132gs|ar0145|ar2020|gs23|ov7251|mira220|sc855sl"
 ```
 
 - A line with the chip id means the Pi sees the module. Run `bash view.sh` with the same name.
@@ -135,7 +138,7 @@ A new driver starts at the next reboot. Do not unload the camera driver while a 
 
 ### Which Raspberry Pi 5 cameras are in this repository?
 
-Nineteen Camemake MIPI modules: SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, Kaimou GS2.3, OMNIVISION OV7251, and ams OSRAM Mira220. Install the one that matches the module, with `bash install.sh` and the name from the table.
+Twenty Camemake MIPI modules: SmartSens SC450AI, OMNIVISION OX05B1S, GalaxyCore GC4023, Himax HM2170, SmartSens SC233HGS, Sony IMX675, Sony IMX586, OMNIVISION OV9281, onsemi AR0234CS, Sony IMX908, OmniVision OV5640, onsemi AR1335, SmartSens SC835HAI, SmartSens SC132GS, onsemi AR0145CS, onsemi AR2020, Kaimou GS2.3, OMNIVISION OV7251, ams OSRAM Mira220, and SmartSens SC855SL. Install the one that matches the module, with `bash install.sh` and the name from the table.
 
 ### Where do these drivers plug in?
 
@@ -172,6 +175,10 @@ Yes. `bash install.sh sc132gs` installs the tested mode: 1080×1280, RAW10, BGGR
 ### Is there a Raspberry Pi 5 driver for the ams OSRAM Mira220?
 
 Yes. `bash install.sh mira220` installs the tested mode: 1600×1400, RAW12, GRBG, 2 MIPI lanes, 750 MHz link, on CAM/DISP 0. The crystal on the module is 38.4 MHz. The chip answers at I2C `0x54`. GPIO 34 is the camera-power pin, and the driver raises it while the sensor is on. Do not drive GPIO 35. ams OSRAM describes the sensor at [Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220). The datasheet is [Mira220 1/2.7” 2.2 MP NIR enhanced global shutter image sensor](https://look.ams-osram.com/m/7591efdbe4af32dc/original/Mira220-1-2-7-2-2-MP-NIR-enhanced-global-shutter-image-sensor.pdf). The catalog rate on that page is 90 frames per second, and the catalog output rate is 1500 Mbps. The receiver logged `Using a link rate of 1500 Mbps`. An 8-frame capture filled every buffer. The preview is half of that picture, about 6 frames a second. Contact Camemake for the module.
+
+### Is there a Raspberry Pi 5 driver for the SmartSens SC855SL?
+
+Yes. `bash install.sh sc855sl` installs the tested mode: 3840×2160, RAW10, BGGR, 4 MIPI lanes, 348 MHz link, on CAM/DISP 0. The crystal on the module is 24 MHz. The chip answers at I2C `0x30`, and the id at `0x3107` is `0xb19f`. The SC855SL replaces the SC850SL, whose id is `0x9d1e`, and the module is sold as the [SC850SL](https://www.camemaker.com/shop/sc850sl-smartsens-sc850sl-8mp-smartclarity-2-rolling-60fps-2037). GPIO 34 is the reset, active low, and the driver holds it high. Do not drive GPIO 35. SmartSens lists the sensor on its [SL series page](https://www.smartsenstech.com/en/sl_products). The catalog rate on that page is 60 frames per second. This mode is 30 frames per second at 696 Mbps per lane. The receiver logged `Using a link rate of 696 Mbps`. Four frames filled every buffer. The preview is half of that picture, about 2 frames a second.
 
 ### Is there a Raspberry Pi 5 driver for the OMNIVISION OV7251?
 

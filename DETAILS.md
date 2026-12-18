@@ -1,6 +1,6 @@
 # Technical details
 
-These numbers are from a Raspberry Pi 5, CAM/DISP 0. The module crystal is 27 MHz, except the OV5640, the OV7251, the AR1335, and the SC835HAI, whose crystals are 24 MHz. The AR2020 list was written for 20 MHz. The Mira220 crystal is 38.4 MHz. Those crystals are on the module, and GPIO 35 stays idle. The Pi kernel has no built-in driver for these sensors. The OV9281 is one exception: the kernel's `ov9282` driver matches it and wants a 24 MHz clock, so this package keeps that driver from binding and uses the 27 MHz driver here. The OV7251 is the other: this package uses the kernel `ov7251` driver and replaces the overlay so the sensor is on CAM/DISP 0. The OV5640 driver is the mainline sensor driver, built out of tree, with the power-down pin held low. `rpicam-hello` does not list them. Raw V4L2 is the path that works.
+These numbers are from a Raspberry Pi 5, CAM/DISP 0. The module crystal is 27 MHz, except the OV5640, the OV7251, the AR1335, the SC835HAI, and the SC855SL, whose crystals are 24 MHz. The AR2020 list was written for 20 MHz. The Mira220 crystal is 38.4 MHz. Those crystals are on the module, and GPIO 35 stays idle. The Pi kernel has no built-in driver for these sensors. The OV9281 is one exception: the kernel's `ov9282` driver matches it and wants a 24 MHz clock, so this package keeps that driver from binding and uses the 27 MHz driver here. The OV7251 is the other: this package uses the kernel `ov7251` driver and replaces the overlay so the sensor is on CAM/DISP 0. The OV5640 driver is the mainline sensor driver, built out of tree, with the power-down pin held low. `rpicam-hello` does not list them. Raw V4L2 is the path that works.
 
 The receiver is `rp1-cfe`. A fresh receiver comes up at 640×480. The preview sets the sensor pad, `csi2:0`, and `csi2:4` to the mode below, including `field:none colorspace:raw`, then enables the link `csi2:4 -> rp1-cfe-csi2_ch0`. The capture node is `rp1-cfe-csi2_ch0`. The media device number changes after a reboot. `view.sh` finds it.
 
@@ -8,7 +8,7 @@ The link number below is the V4L2 link frequency programmed into the receiver. T
 
 Packed RAW10 fourcc letters are case-sensitive. `pgAA` is GRBG. `pGAA` is GBRG, and the receiver rejects it. Mono RAW10 is `Y10P`.
 
-The boot file needs `camera_auto_detect=0` and exactly one of these overlays. The overlay enables `i2c0if`, `i2c0mux`, and `cam0_clk` at the module crystal rate, puts the sensor on `i2c_csi_dsi0`, and connects it to `csi0`. Supplies are `avdd` from `cam0_reg`, and `dovdd` and `dvdd` from `cam_dummy_reg`. The clock name is `xclk`. The OV5640 overlay does not use `cam0_reg`: that GPIO is the sensor's power-down pin and has to stay low. The AR1335, SC835HAI, SC132GS, AR0145, AR2020, and GS2.3 overlays do not use `cam0_reg` either: that GPIO is the reset and has to stay high. Do not drive GPIO 35 on those modules. The crystal is the clock.
+The boot file needs `camera_auto_detect=0` and exactly one of these overlays. The overlay enables `i2c0if`, `i2c0mux`, and `cam0_clk` at the module crystal rate, puts the sensor on `i2c_csi_dsi0`, and connects it to `csi0`. Supplies are `avdd` from `cam0_reg`, and `dovdd` and `dvdd` from `cam_dummy_reg`. The clock name is `xclk`. The OV5640 overlay does not use `cam0_reg`: that GPIO is the sensor's power-down pin and has to stay low. The AR1335, SC835HAI, SC132GS, AR0145, AR2020, GS2.3, and SC855SL overlays do not use `cam0_reg` either: that GPIO is the reset and has to stay high. Do not drive GPIO 35 on those modules. The crystal is the clock.
 
 Register address is 16 bits. The value is 8 bits, except on the AR0234CS, the AR1335, and the AR0145, where the value is 16 bits. The AR2020 uses both widths. Each row in its list is marked 8-bit or 16-bit.
 
@@ -290,3 +290,16 @@ Sensor: [ams OSRAM Mira220](https://ams-osram.com/products/sensor-solutions/cmos
 - GPIO 34 is `cam0_reg`, the `vana` supply. The driver raises that pin while the sensor is on. `vdig` and `vddl` are `cam_dummy_reg`. The overlay does not define a reset GPIO
 - Stream on is `0x1003` = `0x10`, then `0x1002` = `0x04`, then `0x10f0` = `0x01`. Stop is `0x1003` = `0x02` and `0x10f0` = `0x00`. Row length is 304. Vertical blank is 17. Exposure at stream start is 1000 lines
 - An 8-frame capture filled every buffer. The browser preview is half of 1600×1400, about 6 pictures a second
+
+## SC855SL
+
+Sensor: [SmartSens SC855SL](https://www.smartsenstech.com/en/sl_products). It replaces the SC850SL. The module is sold as the [SC850SL](https://www.camemaker.com/shop/sc850sl-smartsens-sc850sl-8mp-smartclarity-2-rolling-60fps-2037).
+
+- Compatible `smartsens,sc855sl`, I2C `0x30`, chip id at `0x3107` is `0xb19f`. The earlier SC850SL id is `0x9d1e`
+- 3840×2160, RAW10, BGGR, fourcc `pBAA`, 4800 bytes per line, `sizeimage` 10368000
+- 4 lanes. The table writes `0x3018=0x72` and `0x301f=0x0e`. Bits [7:5] of `0x3018` are 3, the 4-lane code. Link 348 MHz, log line `696 Mbps`
+- The crystal on the module is 24 MHz, which is the clock this table was written for. Do not drive GPIO 35
+- GPIO 34 is the reset, active low. The chip answers only while the pin is high. `cam0_reg` is that same GPIO, so the overlay disables it. The rails on the module are AVDD 2.8 V, DOVDD 1.8 V, and DVDD 1.2 V
+- Soft reset is `0x0103=0x01`, then 10 ms. The PLL opens with `0x36e9=0x80` and `0x37f9=0x80`, and the driver waits 10 ms after each. The table closes the PLL with `0x36e9=0x24` and `0x37f9=0x53`. Stream on is `0x0100=0x01` after another 10 ms. Standby is `0x0100=0x00`
+- Frame length `0x320e/0x320f` is 2250. The line-length register `0x320c/0x320d` is 600. Exposure `0x3e00/0x3e01/0x3e02` is 2242 lines. The table does not write `0x3222`, so the sensor stays in master mode
+- Four frames filled every buffer. The browser preview is half of 3840×2160, about 2 pictures a second

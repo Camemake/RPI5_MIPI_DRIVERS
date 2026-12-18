@@ -79,7 +79,7 @@ names = {
     "sc450ai", "ox05b1s", "gc4023", "hm2170",
     "sc233hgs", "imx675", "imx586", "ov9281", "ar0234cs", "imx908", "ov5640",
     "ar1335", "sc835hai", "sc132gs", "ar0145", "ar2020", "gs23", "ov7251",
-    "mira220",
+    "mira220", "sc855sl",
 }
 kept = []
 for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
