@@ -77,7 +77,7 @@ The sensor link goes to the company that makes the chip. That page describes the
 | [OV9281](cameras/ov9281/README.md) | [OMNIVISION OV9281](https://www.ovt.com/products/ov9281/) | [1MP for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov9281-rpi-ov9281-1mp-ff-for-raspberry-pi-1107) | `bash install.sh ov9281` |
 | [AR0234CS](cameras/ar0234cs/README.md) | [onsemi AR0234CS](https://www.onsemi.com/products/sensors/image-sensors/ar0234cs) | [2MP for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ar0234cs-rpi-ar0234cs-2mp-ff-for-raspberry-pi-1106) | `bash install.sh ar0234cs` |
 | [IMX908](cameras/imx908/README.md) | Sony IMX908 | Contact Camemake | `bash install.sh imx908` |
-| [OV5640](cameras/ov5640/README.md) | OmniVision OV5640 | Contact Camemake | `bash install.sh ov5640` |
+| [OV5640](cameras/ov5640/README.md) | OmniVision OV5640 | [5MP for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov5640-rpi-ov5640-5mp-ff-for-raspberry-pi-1085) | `bash install.sh ov5640` |
 | [AR1335](cameras/ar1335/README.md) | [onsemi AR1335](https://www.onsemi.com/products/sensors/image-sensors/ar1335) | [13MP for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ar1335-rpi-ar1335-13mp-ff-for-raspberry-pi-1098) | `bash install.sh ar1335` |
 | [SC835HAI](cameras/sc835hai/README.md) | [SmartSens SC835HAI](https://www.smartsenstech.com/en/ai_products) | Contact Camemake | `bash install.sh sc835hai` |
 | [SC132GS](cameras/sc132gs/README.md) | [SmartSens SC132GS](https://www.smartsenstech.com/en/gs_products) | [1MP for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-sc132gs-rpi-sc132gs-1mp-ff-for-raspberry-pi-1101) | `bash install.sh sc132gs` |
@@ -95,7 +95,7 @@ The AR0234CS preview is color, at the full 1920×1200. onsemi lists 120 frames p
 
 The IMX908 preview is color, at half of 3856×2176. The clock is the crystal on the module. The tested link is 720 MHz, on 2 lanes. Contact Camemake for this module.
 
-The OV5640 preview is color, 640×480, at about 30 frames per second. This module's crystal is 24 MHz, not 27 MHz. Connector pin 6 is the power-down pin and it is GPIO 34. That pin has to stay low. Driving it high, which is what the Pi's camera-power GPIO does, makes the chip ignore I2C. The driver in this repository holds the pin low. Contact Camemake for this module.
+The OV5640 preview is color, 640×480, at about 30 frames per second. This module's crystal is 24 MHz, not 27 MHz. Connector pin 6 is the power-down pin and it is GPIO 34. That pin has to stay low. Driving it high, which is what the Pi's camera-power GPIO does, makes the chip ignore I2C. The driver in this repository holds the pin low. The module is the [OV5640 5MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov5640-rpi-ov5640-5mp-ff-for-raspberry-pi-1085).
 
 The AR1335 preview is color, at half of 4208×3120. The crystal on the module is 24 MHz. GPIO 34 is XSHUTDOWN and has to stay high. Do not drive a clock into GPIO 35.
 
@@ -181,7 +181,7 @@ Yes. `bash install.sh sc835hai` installs the tested mode: 3840×2160, RAW10, BGG
 
 ### Is there a Raspberry Pi 5 driver for the OmniVision OV5640?
 
-Yes. `bash install.sh ov5640` installs the tested mode: 640×480, UYVY, 2 MIPI lanes, 192 MHz link, on CAM/DISP 0. The crystal on the module is 24 MHz. The chip answers at I2C `0x3c`, and the id at `0x300a` is `0x5640`. Connector pin 6 is power-down and it is GPIO 34. That pin is active high. The same GPIO is the Pi's camera-power enable, and driving it high holds this sensor off, so the driver keeps the pin low. A probe error `-121` means the pin was high or the flex was not seated.
+Yes. `bash install.sh ov5640` installs the tested mode: 640×480, UYVY, 2 MIPI lanes, 192 MHz link, on CAM/DISP 0. The crystal on the module is 24 MHz. The chip answers at I2C `0x3c`, and the id at `0x300a` is `0x5640`. Connector pin 6 is power-down and it is GPIO 34. That pin is active high. The same GPIO is the Pi's camera-power enable, and driving it high holds this sensor off, so the driver keeps the pin low. A probe error `-121` means the pin was high or the flex was not seated. The module is the [OV5640 5MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov5640-rpi-ov5640-5mp-ff-for-raspberry-pi-1085).
 
 ### Is there a Raspberry Pi 5 driver for the OMNIVISION OV9281?
 

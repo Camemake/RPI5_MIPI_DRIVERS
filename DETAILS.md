@@ -169,7 +169,7 @@ Sensor: Sony IMX908. Contact Camemake for the module.
 
 ## OV5640
 
-Sensor: OmniVision OV5640. Contact Camemake for the module.
+Sensor: OmniVision OV5640. The module is the [OV5640 5MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov5640-rpi-ov5640-5mp-ff-for-raspberry-pi-1085).
 
 - Compatible `ovti,ov5640`, I2C `0x3c`, chip id at `0x300a` is `0x5640`. A note that says write `0x40` and read `0x42` is 7-bit `0x20`. This module does not answer there
 - 640×480, UYVY, fourcc `UYVY`, 1280 bytes per line, `sizeimage` 614400

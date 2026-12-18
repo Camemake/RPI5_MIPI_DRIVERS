@@ -1,6 +1,6 @@
 # OmniVision OV5640 on Raspberry Pi 5
 
-This folder is the Raspberry Pi 5 driver for the Camemake module that uses the OmniVision OV5640. The mode that streamed is 640×480 UYVY, 2 MIPI lanes, 192 MHz link, on CAM/DISP 0. The crystal on the module is 24 MHz. The driver builds the MIPI clock from that rate.
+This folder is the Raspberry Pi 5 driver for the Camemake module that uses the OmniVision OV5640. The module is the [OV5640 5MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov5640-rpi-ov5640-5mp-ff-for-raspberry-pi-1085). The mode that streamed is 640×480 UYVY, 2 MIPI lanes, 192 MHz link, on CAM/DISP 0. The crystal on the module is 24 MHz. The driver builds the MIPI clock from that rate.
 
 The preview is a color picture at about 30 frames per second.
 
