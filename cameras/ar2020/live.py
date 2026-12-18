@@ -1,0 +1,191 @@
+"""Live view of the AR2020 on CAM0.
+
+Reads packed RAW10 from livecap and serves a continuous MJPEG preview
+at http://0.0.0.0:8090/. The preview keeps one RGGB block out of every
+4 by 4 so the page updates as video.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import re
+import subprocess
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+import numpy as np
+from PIL import Image
+
+WIDTH = 5120
+HEIGHT = 3840
+BYTESPERLINE = 6400
+FRAME = BYTESPERLINE * HEIGHT
+PORT = 8090
+
+latest = b""
+lock = threading.Lock()
+
+
+def to_jpeg(packed: bytes) -> bytes:
+    raw = np.frombuffer(packed[:FRAME], dtype=np.uint8).reshape(HEIGHT, BYTESPERLINE)
+    raw = raw[:, : WIDTH * 5 // 4]
+    hi = raw.reshape(HEIGHT, WIDTH // 4, 5)[:, :, :4].reshape(HEIGHT, WIDTH)
+    red = hi[0::8, 0::8].astype(np.float32)
+    blue = hi[4::8, 4::8].astype(np.float32)
+    green = (hi[0::8, 4::8].astype(np.float32) + hi[4::8, 0::8].astype(np.float32)) * 0.5
+    rgb = np.stack((red, green, blue), axis=-1)
+    black = 16.0
+    rgb = np.clip((rgb - black) / (255.0 - black), 0, 1)
+    means = rgb.reshape(-1, 3).mean(axis=0)
+    scale = np.clip(means.mean() / np.maximum(means, 1e-4), 0.45, 2.2)
+    rgb = np.clip(rgb * scale, 0, 1) ** (1 / 2.2)
+    image = Image.fromarray((rgb * 255).astype(np.uint8), "RGB")
+    buf = io.BytesIO()
+    image.save(buf, format="JPEG", quality=70)
+    return buf.getvalue()
+
+
+def prepare() -> None:
+    media = "/dev/media0"
+    text = ""
+    for index in range(8):
+        candidate = f"/dev/media{index}"
+        found = subprocess.run(
+            ["media-ctl", "-d", candidate, "-p"],
+            capture_output=True,
+            text=True,
+        )
+        if "ar2020" in found.stdout:
+            media = candidate
+            text = found.stdout
+            break
+    match = re.search(r"ar2020 [0-9a-f]+-[0-9a-f]+", text)
+    sensor = match.group(0) if match else "ar2020 10-0036"
+    fmt = "SRGGB10_1X10/5120x3840 field:none colorspace:raw"
+    commands = [
+        ["media-ctl", "-d", media, "-V", f"'{sensor}':0 [fmt:{fmt}]"],
+        ["media-ctl", "-d", media, "-V", f"'csi2':0 [fmt:{fmt}]"],
+        ["media-ctl", "-d", media, "-V", f"'csi2':4 [fmt:{fmt}]"],
+        [
+            "media-ctl",
+            "-d",
+            media,
+            "-l",
+            "'csi2':4 -> 'rp1-cfe-csi2_ch0':0 [1]",
+        ],
+    ]
+    for command in commands:
+        subprocess.run(command, check=True)
+
+
+def capture() -> None:
+    global latest
+    prepare()
+    frames = 0
+    mark = time.monotonic()
+    here = os.path.dirname(os.path.abspath(__file__))
+    proc = subprocess.Popen(
+        [os.path.join(here, "livecap")],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    assert proc.stdout is not None
+    while True:
+        packed = bytearray()
+        while len(packed) < FRAME:
+            chunk = proc.stdout.read(FRAME - len(packed))
+            if not chunk:
+                err = proc.stderr.read().decode(errors="replace") if proc.stderr else ""
+                raise SystemExit(f"livecap ended: {err}")
+            packed.extend(chunk)
+        jpeg = to_jpeg(bytes(packed))
+        with lock:
+            latest = jpeg
+        frames += 1
+        now = time.monotonic()
+        if now - mark >= 2:
+            print(f"{frames / (now - mark):.1f} fps", flush=True)
+            frames = 0
+            mark = now
+
+
+class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def do_GET(self) -> None:
+        if self.path.startswith("/stream"):
+            self.send_response(200)
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header(
+                "Content-Type", "multipart/x-mixed-replace; boundary=frame"
+            )
+            self.end_headers()
+            try:
+                while True:
+                    with lock:
+                        jpeg = latest
+                    if not jpeg:
+                        time.sleep(0.02)
+                        continue
+                    self.wfile.write(
+                        b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
+                        + str(len(jpeg)).encode()
+                        + b"\r\n\r\n"
+                        + jpeg
+                        + b"\r\n"
+                    )
+                    self.wfile.flush()
+                    time.sleep(0.03)
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            return
+        if self.path.startswith("/frame"):
+            with lock:
+                jpeg = latest
+            if not jpeg:
+                self.send_response(503)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(jpeg)))
+            self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(jpeg)
+            return
+        page = """<!doctype html>
+<meta charset="utf-8">
+<title>AR2020 live</title>
+<style>
+body { margin: 0; background: #111; color: #ddd; font: 16px sans-serif; }
+img { width: 100%; height: auto; background: #000; }
+p { margin: 8px 12px; }
+</style>
+<p>AR2020 on CAM0, 5120x3840 RAW10, live preview.</p>
+<img src="/stream" alt="live">
+"""
+        body = page.encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, fmt: str, *args) -> None:
+        return
+
+
+def main() -> None:
+    threading.Thread(target=capture, daemon=True).start()
+    for _ in range(200):
+        if latest:
+            break
+        time.sleep(0.1)
+    print(f"http://0.0.0.0:{PORT}/", flush=True)
+    ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+
+
+if __name__ == "__main__":
+    main()
