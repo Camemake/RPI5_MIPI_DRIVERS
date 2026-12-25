@@ -8,7 +8,7 @@ Kaimou:
 - https://www.kaimou-semiconductor.com/specification
 - https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf
 
-The mode that streamed is 1920×1200, RAW10, RGGB, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The list was written for a 27 MHz clock. The crystal is on the module. The receiver logged `Using a link rate of 405 Mbps`.
+The mode that streamed is 1920×1200, RAW10, RGGB, 4 MIPI lanes, 405 MHz link, on CAM/DISP 0. The list was written for a 27 MHz clock. The crystal is on the module. The receiver logged `Using a link rate of 810 Mbps`. Frame length 2222 is 60 frames a second. Vertical blanking selects 10, 20, 30, or 60.
 
 ## Use it
 
@@ -35,15 +35,15 @@ bash cameras/gs23/view_isp.sh
 
 The raw preview is a color picture of the 1920×1200 frame, at half size, with the raw channels balanced.
 
-The ISP page is the full 1920×1200 picture after PiSP, white balance, and the colour matrix in `gs23.json`. On the tested Pi that page ran at about 27 frames a second.
+The ISP page is the full 1920×1200 picture after PiSP, white balance, and the colour matrix in `gs23.json`. On the tested Pi that page ran at 60 frames a second. The raw preview page has 10, 20, 30, and 60 fps buttons.
 
 ## For someone wiring this into their own software
 
 I2C address `0x30`. Chip id at `0x3000` is `0x2021`. Registers are 16-bit address and 8-bit value.
 
-1920×1200, RAW10, RGGB, fourcc `pRAA`, 2400 bytes per line. 2 lanes. Link 202.5 MHz. The receiver logs `Using a link rate of 405 Mbps`.
+1920×1200, RAW10, RGGB, fourcc `pRAA`, 2400 bytes per line. 4 lanes. Link 405 MHz. The receiver logs `Using a link rate of 810 Mbps`.
 
-The driver exposes exposure, analogue gain, and vertical blanking. Exposure is a line count. Analogue gain code is `1024 - 1024 / gain`. Pixel rate is 73333333.
+The driver exposes exposure, analogue gain, and vertical blanking. Exposure is a line count. Analogue gain code is `1024 - 1024 / gain`. Pixel rate is 293333333. Frame length 2222 is 60 fps. Frame length 13333 is 10 fps.
 
 GPIO 34 is the reset and it is active low. The chip answers only while that pin is high. Do not drive GPIO 35. The crystal is the clock.
 

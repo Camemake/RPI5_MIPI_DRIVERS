@@ -77,7 +77,7 @@ export LIBCAMERA_IPA_MODULE_PATH=/usr/local/lib/aarch64-linux-gnu/libcamera/ipa
 export LIBCAMERA_IPA_PROXY_PATH=/usr/local/libexec/libcamera
 ```
 
-Open the address the script prints. The page is the 1920×1200 PiSP picture, about 27 frames a second on the tested Pi.
+Open the address the script prints. The page is the 1920×1200 PiSP picture, 60 frames a second on the tested Pi.
 
 The same environment is what `rpicam-hello` and `rpicam-still` need. With those three variables set:
 

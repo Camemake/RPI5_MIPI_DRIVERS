@@ -32,7 +32,7 @@ The sensor page is the maker's own description of the chip. The row below is the
 | SmartSens SC132GS | [SC132GS](https://www.smartsenstech.com/en/gs_products) | 1080×1280 RAW10 BGGR | 2 | 202.5 MHz |
 | onsemi AR0145CS | [AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/ar0145) | 1280×800 RAW10 GRBG | 2 | 270 MHz |
 | onsemi AR2020 | [AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020) | 5120×3840 RAW10 RGGB | 4 | 860 MHz |
-| Kaimou GS2.3 | [GS2.3](https://www.kaimou-semiconductor.com/) | 1920×1200 RAW10 RGGB | 2 | 202.5 MHz |
+| Kaimou GS2.3 | [GS2.3](https://www.kaimou-semiconductor.com/) | 1920×1200 RAW10 RGGB | 4 | 405 MHz |
 | OMNIVISION OV7251 | [OV7251](https://www.ovt.com/products/ov7251/) | 640×480 mono RAW10 | 1 | 240 MHz |
 | ams OSRAM Mira220 | [Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220) | 1600×1400 RAW12 GRBG | 2 | 750 MHz |
 
@@ -258,13 +258,13 @@ Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaim
 
 - Compatible `kaimou,gs23`, I2C `0x30`, chip id at `0x3000` is `0x2021`, revision at `0x3002` is `0x01`
 - 1920×1200, RAW10, RGGB, fourcc `pRAA`, 2400 bytes per line, `sizeimage` 2880000
-- 2 lanes. The table writes `0x4e02=0x02` and `0x4e03=0x13`. Link 202.5 MHz, log line `405 Mbps`
+- 4 lanes. The table writes `0x4e02=0x04` and `0x4e03=0x1f`. Link 405 MHz, log line `810 Mbps`
 - The list was written for a 27 MHz clock. The crystal is on the module. Do not drive GPIO 35
 - GPIO 34 is the reset, active low. The chip answers only while the pin is high. `cam0_reg` is that same GPIO, so the overlay disables it
 - The list writes `0x3006=0x01`, waits 1 ms, then `0x3006=0x02`. Stream on is `0x300e=0x01` after `0x3006=0x00` and another 1 ms. Standby is `0x300e=0x00`
 - `0x300e=0x01` is master mode, free running. Slave trigger, pulse-width exposure, the software trigger at `0x3021` bit 0, and the strobe at `0x3127` are in [the register map](cameras/gs23/REGISTERS.md). The streamed list leaves those at their reset values. This connector has no frame-sync wire
-- Line length is 2200. Frame length is 1250. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
-- The driver exposes exposure, analogue gain, and vertical blanking. Pixel rate is 73333333
+- Line length is 2200. Frame length is 2222, which is 60 fps. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
+- The driver exposes exposure, analogue gain, and vertical blanking. Pixel rate is 293333333. Vertical blanking selects 10, 20, 30, or 60 fps
 - `0x4502=0x04` leaves defective-pixel correction in bypass, so the Bayer colours stay separate
 - The raw browser preview is the half-size RGGB sample, with the raw channels balanced
 - The PiSP tuning file is `cameras/gs23/gs23.json`. Black level is 4096. AWB is the measured curve `0.5025, 0.4721`. The colour matrix is the 4000 K matrix in that file. The ISP steps are in `cameras/gs23/ISP.md`

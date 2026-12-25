@@ -22,20 +22,20 @@ HEIGHT = 1200
 BYTESPERLINE = 2400
 FRAME = BYTESPERLINE * HEIGHT
 PORT = 8090
-PIXEL_RATE = 73333333
+PIXEL_RATE = 293333333
 LINE_LENGTH = 2200
 RATES = (10, 20, 30, 60)
 
 latest = b""
 lock = threading.Lock()
 fps = 0.0
-wanted = 20
+wanted = 10
 sensor_node = ""
 
 
 def vts_for(rate: int) -> int:
     lines = int(round(PIXEL_RATE / (LINE_LENGTH * rate)))
-    return max(1250, min(3334, lines))
+    return max(2222, min(13334, lines))
 
 
 def find_sensor() -> str:
@@ -191,9 +191,9 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/rate":
             query = parse_qs(parsed.query)
             try:
-                rate = int(query.get("fps", ["20"])[0])
+                rate = int(query.get("fps", ["10"])[0])
             except ValueError:
-                rate = 20
+                rate = 10
             apply_rate(rate)
             body = f"{wanted} {fps:.1f}".encode()
             self.send_response(200)

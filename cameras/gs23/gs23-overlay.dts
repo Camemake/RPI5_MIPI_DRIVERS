@@ -53,9 +53,9 @@
 					cam_endpoint: endpoint {
 						bus-type = <4>;
 						clock-lanes = <0>;
-						data-lanes = <1 2>;
+						data-lanes = <1 2 3 4>;
 						link-frequencies =
-							/bits/ 64 <202500000>;
+							/bits/ 64 <405000000>;
 						remote-endpoint = <&csi_ep>;
 					};
 				};
@@ -73,7 +73,7 @@
 					bus-type = <4>;
 					remote-endpoint = <&cam_endpoint>;
 					clock-lanes = <0>;
-					data-lanes = <1 2>;
+					data-lanes = <1 2 3 4>;
 				};
 			};
 		};

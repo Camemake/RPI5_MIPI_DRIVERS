@@ -3,6 +3,7 @@
 #include <linux/delay.h>
 #include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
+#include <linux/minmax.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/regulator/consumer.h>
@@ -20,12 +21,12 @@
 #define GS23_WIDTH			1920
 #define GS23_HEIGHT			1200
 #define GS23_XCLK_HZ			27000000
-#define GS23_LANES			2
-#define GS23_LINK_HZ			202500000ULL
+#define GS23_LANES			4
+#define GS23_LINK_HZ			405000000ULL
 #define GS23_LINE_LENGTH		2200
-#define GS23_FRAME_LENGTH		1250
-#define GS23_PIXEL_RATE			73333333ULL
-#define GS23_VTS_MAX			3334
+#define GS23_FRAME_LENGTH		2222
+#define GS23_PIXEL_RATE			293333333ULL
+#define GS23_VTS_MAX			13334
 
 struct gs23_reg {
 	u16 addr;
@@ -341,13 +342,23 @@ static int gs23_s_ctrl(struct v4l2_ctrl *ctrl)
 
 	vts = GS23_HEIGHT + ctrl->val;
 	sensor->vts = vts;
+	__v4l2_ctrl_modify_range(sensor->exposure, 1, vts - 50, 1,
+				 min_t(s32, sensor->exposure->val, vts - 50));
+	if (sensor->exposure_lines > vts - 50)
+		sensor->exposure_lines = vts - 50;
 	if (!sensor->streaming)
 		return 0;
 
 	ret = gs23_write(sensor, 0x3110, vts >> 8);
 	if (ret)
 		return ret;
-	return gs23_write(sensor, 0x3111, vts & 0xff);
+	ret = gs23_write(sensor, 0x3111, vts & 0xff);
+	if (ret)
+		return ret;
+	ret = gs23_write(sensor, 0x3102, sensor->exposure_lines >> 8);
+	if (ret)
+		return ret;
+	return gs23_write(sensor, 0x3103, sensor->exposure_lines & 0xff);
 }
 
 static const struct v4l2_ctrl_ops gs23_ctrl_ops = {
