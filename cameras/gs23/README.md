@@ -29,13 +29,13 @@ bash cameras/gs23/install_isp.sh
 bash cameras/gs23/view_isp.sh
 ```
 
-`install_isp.sh` builds Raspberry Pi libcamera with the GS2.3 helper and installs [gs23.json](gs23.json). The packaged `rpicam-hello` does not include that helper. The ISP steps, the tuning values, and the libcamera environment are in [ISP.md](ISP.md).
+`install_isp.sh` builds Raspberry Pi libcamera with the GS2.3 helper and installs [gs23.json](gs23.json). The packaged `rpicam-hello` does not include that helper. The ISP steps, the tuning values, the HDR curve checks, and the libcamera environment are in [ISP.md](ISP.md). A later tuning file is copied to `/usr/local/share/libcamera/ipa/rpi/pisp/gs23.json` and the ISP preview is restarted. That copy does not need another libcamera build.
 
 ## What you should see
 
 The raw preview is a color picture of the 1920×1200 frame, at half size, with the raw channels balanced.
 
-The ISP page is the full 1920×1200 picture after PiSP, white balance, and the colour matrix in `gs23.json`. On the tested Pi that page ran at 60 frames a second. The raw preview page has 10, 20, 30, and 60 fps buttons.
+The ISP page is the full 1920×1200 picture after PiSP, white balance, and the colour matrix in `gs23.json`. The AWB curve in that file is `0.5479, 0.6244`. The raw preview page has 10, 20, 30, and 60 fps buttons.
 
 The driver turns the on-sensor tone curve on at stream start: `0x4a00=0x00`, then `0x4a02=0x01`. That curve is the HDR path. It lifts the raw black from about 64 DN to about 246 DN, so `gs23.json` uses black level 15744.
 
