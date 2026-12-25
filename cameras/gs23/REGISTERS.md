@@ -18,7 +18,7 @@ A row whose address is `0xffff` is not a register. Its value is a delay in milli
 | --- | --- | --- |
 | Output | 1920×1200 | The array is 1928×1208. The image is the central 1920×1200 |
 | Data format | RAW10 | `0x3018` bit 4 is 1. `0x5004` = `0x2b`, the MIPI RAW10 data type |
-| Bayer | GRBG | Fourcc `pgAA` |
+| Bayer | RGGB | Fourcc `pRAA` |
 | Packed stride | 2400 bytes | 1920 × 10 / 8. `sizeimage` 2880000 |
 | Lanes | 2 | `0x4e02` = `0x02`. `0x4e03` = `0x13` enables lanes 0 and 1 |
 | Line length | 2200 | `0x3112` = `0x08`, `0x3113` = `0x98` |
@@ -183,7 +183,7 @@ The active window inside that frame is `VTS_ST` / `VTS_END` at `0x3114` to `0x31
 
 ### `0x5004` MIPI data type
 
-Bits 5:0 are `SCG_CH_DT`, the MIPI data identifier. The list writes `0x2b`, RAW10. The packed fourcc on the Pi receiver is `pgAA`.
+Bits 5:0 are `SCG_CH_DT`, the MIPI data identifier. The list writes `0x2b`, RAW10. The packed fourcc on the Pi receiver is `pRAA`.
 
 ### `0x4602` automatic exposure
 

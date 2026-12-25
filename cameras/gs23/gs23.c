@@ -37,7 +37,7 @@ static const struct gs23_reg gs23_1920x1200[] = {
 static const struct v4l2_mbus_framefmt gs23_fmt = {
 	.width = GS23_WIDTH,
 	.height = GS23_HEIGHT,
-	.code = MEDIA_BUS_FMT_SGRBG10_1X10,
+	.code = MEDIA_BUS_FMT_SRGGB10_1X10,
 	.field = V4L2_FIELD_NONE,
 	.colorspace = V4L2_COLORSPACE_RAW,
 	.ycbcr_enc = V4L2_YCBCR_ENC_601,
@@ -213,7 +213,7 @@ static int gs23_enum_mbus_code(struct v4l2_subdev *sd,
 {
 	if (code->index)
 		return -EINVAL;
-	code->code = MEDIA_BUS_FMT_SGRBG10_1X10;
+	code->code = MEDIA_BUS_FMT_SRGGB10_1X10;
 	return 0;
 }
 
@@ -221,7 +221,7 @@ static int gs23_enum_frame_size(struct v4l2_subdev *sd,
 				   struct v4l2_subdev_state *state,
 				   struct v4l2_subdev_frame_size_enum *fse)
 {
-	if (fse->index || fse->code != MEDIA_BUS_FMT_SGRBG10_1X10)
+	if (fse->index || fse->code != MEDIA_BUS_FMT_SRGGB10_1X10)
 		return -EINVAL;
 	fse->min_width = fse->max_width = GS23_WIDTH;
 	fse->min_height = fse->max_height = GS23_HEIGHT;

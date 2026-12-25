@@ -1,4 +1,4 @@
-/* Stream packed GRBG RAW10 frames from /dev/video0 to stdout. */
+/* Stream packed RGGB RAW10 frames from /dev/video0 to stdout. */
 #include <errno.h>
 #include <fcntl.h>
 #include <linux/videodev2.h>
@@ -32,7 +32,7 @@ int main(void)
 	fmt.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
 	fmt.fmt.pix.width = WIDTH;
 	fmt.fmt.pix.height = HEIGHT;
-	fmt.fmt.pix.pixelformat = v4l2_fourcc('p', 'g', 'A', 'A');
+	fmt.fmt.pix.pixelformat = v4l2_fourcc('p', 'R', 'A', 'A');
 	fmt.fmt.pix.field = V4L2_FIELD_NONE;
 	if (ioctl(fd, VIDIOC_S_FMT, &fmt) < 0) {
 		perror("VIDIOC_S_FMT");

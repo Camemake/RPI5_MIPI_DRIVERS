@@ -6,7 +6,7 @@ The receiver is `rp1-cfe`. A fresh receiver comes up at 640×480. The preview se
 
 The link number below is the V4L2 link frequency programmed into the receiver. The line in `dmesg` that says `Using a link rate of N Mbps` is twice that frequency. It is the rate we asked for.
 
-Packed RAW10 fourcc letters are case-sensitive. `pgAA` is GRBG. `pGAA` is GBRG, and the receiver rejects it. Mono RAW10 is `Y10P`.
+Packed RAW10 fourcc letters are case-sensitive. `pRAA` is RGGB. `pgAA` is GRBG. `pGAA` is GBRG, and the receiver rejects it. Mono RAW10 is `Y10P`.
 
 The boot file needs `camera_auto_detect=0` and exactly one of these overlays. The overlay enables `i2c0if`, `i2c0mux`, and `cam0_clk` at the module crystal rate, puts the sensor on `i2c_csi_dsi0`, and connects it to `csi0`. Supplies are `avdd` from `cam0_reg`, and `dovdd` and `dvdd` from `cam_dummy_reg`. The clock name is `xclk`. The OV5640 overlay does not use `cam0_reg`: that GPIO is the sensor's power-down pin and has to stay low. The AR1335, SC835HAI, SC132GS, AR0145, AR2020, GS2.3, and SC855SL overlays do not use `cam0_reg` either: that GPIO is the reset and has to stay high. Do not drive GPIO 35 on those modules. The crystal is the clock.
 
@@ -32,7 +32,7 @@ The sensor page is the maker's own description of the chip. The row below is the
 | SmartSens SC132GS | [SC132GS](https://www.smartsenstech.com/en/gs_products) | 1080×1280 RAW10 BGGR | 2 | 202.5 MHz |
 | onsemi AR0145CS | [AR0145CS](https://www.onsemi.com/products/sensors/image-sensors/ar0145) | 1280×800 RAW10 GRBG | 2 | 270 MHz |
 | onsemi AR2020 | [AR2020](https://www.onsemi.com/products/image-sensors/industrial-image-sensors/ar2020) | 5120×3840 RAW10 RGGB | 4 | 860 MHz |
-| Kaimou GS2.3 | [GS2.3](https://www.kaimou-semiconductor.com/) | 1920×1200 RAW10 GRBG | 2 | 202.5 MHz |
+| Kaimou GS2.3 | [GS2.3](https://www.kaimou-semiconductor.com/) | 1920×1200 RAW10 RGGB | 2 | 202.5 MHz |
 | OMNIVISION OV7251 | [OV7251](https://www.ovt.com/products/ov7251/) | 640×480 mono RAW10 | 1 | 240 MHz |
 | ams OSRAM Mira220 | [Mira220](https://ams-osram.com/products/sensor-solutions/cmos-image-sensors/ams-mira220) | 1600×1400 RAW12 GRBG | 2 | 750 MHz |
 
@@ -257,14 +257,14 @@ Sensor: [onsemi AR2020](https://www.onsemi.com/products/image-sensors/industrial
 Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf.
 
 - Compatible `kaimou,gs23`, I2C `0x30`, chip id at `0x3000` is `0x2021`, revision at `0x3002` is `0x01`
-- 1920×1200, RAW10, GRBG, fourcc `pgAA`, 2400 bytes per line, `sizeimage` 2880000
+- 1920×1200, RAW10, RGGB, fourcc `pRAA`, 2400 bytes per line, `sizeimage` 2880000
 - 2 lanes. The table writes `0x4e02=0x02` and `0x4e03=0x13`. Link 202.5 MHz, log line `405 Mbps`
 - The list was written for a 27 MHz clock. The crystal is on the module. Do not drive GPIO 35
 - GPIO 34 is the reset, active low. The chip answers only while the pin is high. `cam0_reg` is that same GPIO, so the overlay disables it
 - The list writes `0x3006=0x01`, waits 1 ms, then `0x3006=0x02`. Stream on is `0x300e=0x01` after `0x3006=0x00` and another 1 ms. Standby is `0x300e=0x00`
 - `0x300e=0x01` is master mode, free running. Slave trigger, pulse-width exposure, the software trigger at `0x3021` bit 0, and the strobe at `0x3127` are in [the register map](cameras/gs23/REGISTERS.md). The streamed list leaves those at their reset values. This connector has no frame-sync wire
 - Line length is 2200. Frame length is 1250. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
-- The browser preview is the full 1920×1200, a few pictures a second
+- The browser preview is the half-size raw RGGB sample, with the raw channels balanced
 
 ## OV7251
 

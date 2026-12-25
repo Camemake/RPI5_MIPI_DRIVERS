@@ -1,63 +1,113 @@
 """Live MJPEG view of the color GS2.3 on CAM0.
 
-Reads packed RAW10 from livecap, fills each GRBG pixel out to RGB,
-and serves the full 1920x1200 frame at http://0.0.0.0:8090/.
+The sensor runs at the rate chosen on the page. The preview is the
+960x600 RGGB sample, served at http://0.0.0.0:8090/.
 """
 
 from __future__ import annotations
 
-import io
 import os
 import re
 import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
 
 import numpy as np
-from PIL import Image
+import simplejpeg
 
 WIDTH = 1920
 HEIGHT = 1200
 BYTESPERLINE = 2400
 FRAME = BYTESPERLINE * HEIGHT
 PORT = 8090
+PIXEL_RATE = 73333333
+LINE_LENGTH = 2200
+RATES = (10, 20, 30, 60)
 
 latest = b""
 lock = threading.Lock()
 fps = 0.0
+wanted = 20
+sensor_node = ""
+
+
+def vts_for(rate: int) -> int:
+    lines = int(round(PIXEL_RATE / (LINE_LENGTH * rate)))
+    return max(1250, min(3334, lines))
+
+
+def find_sensor() -> str:
+    for index in range(16):
+        node = f"/dev/v4l-subdev{index}"
+        if not os.path.exists(node):
+            continue
+        found = subprocess.run(
+            ["v4l2-ctl", "-d", node, "--list-ctrls"],
+            capture_output=True,
+            text=True,
+        )
+        if "vertical_blanking" in found.stdout and "horizontal_blanking" in found.stdout:
+            name = subprocess.run(
+                ["v4l2-ctl", "-d", node, "--info"],
+                capture_output=True,
+                text=True,
+            )
+            if "gs23" in name.stdout:
+                return node
+    return "/dev/v4l-subdev2"
+
+
+def apply_rate(rate: int) -> None:
+    global wanted
+    if rate not in RATES:
+        return
+    wanted = rate
+    vblank = vts_for(rate) - HEIGHT
+    subprocess.run(
+        ["v4l2-ctl", "-d", sensor_node, "--set-ctrl", f"vertical_blanking={vblank}"],
+        check=False,
+    )
 
 
 def to_jpeg(packed: bytes) -> bytes:
     raw = np.frombuffer(packed[:FRAME], dtype=np.uint8).reshape(HEIGHT, BYTESPERLINE)
-    raw = raw[:, : WIDTH * 5 // 4]
-    hi = raw.reshape(HEIGHT, WIDTH // 4, 5)[:, :, :4].reshape(HEIGHT, WIDTH).astype(np.float32)
-    red = np.empty_like(hi)
-    green = np.empty_like(hi)
-    blue = np.empty_like(hi)
-    green[0::2, 0::2] = hi[0::2, 0::2]
-    green[0::2, 1::2] = hi[0::2, 0::2]
-    green[1::2, 1::2] = hi[1::2, 1::2]
-    green[1::2, 0::2] = hi[1::2, 1::2]
-    red[0::2, 1::2] = hi[0::2, 1::2]
-    red[0::2, 0::2] = hi[0::2, 1::2]
-    red[1::2] = red[0::2]
-    blue[1::2, 0::2] = hi[1::2, 0::2]
-    blue[1::2, 1::2] = hi[1::2, 0::2]
-    blue[0::2] = blue[1::2]
-    rgb = np.stack((red, green, blue), axis=-1)
-    black = 16.0
-    rgb = np.clip((rgb - black) / (255.0 - black), 0, 1)
-    means = rgb.reshape(-1, 3).mean(axis=0)
-    scale = np.clip(means.mean() / np.maximum(means, 1e-4), 0.45, 2.2)
-    rgb = np.clip(rgb * scale, 0, 1) ** (1 / 2.2)
-    image = Image.fromarray((rgb * 255).astype(np.uint8), "RGB")
-    buf = io.BytesIO()
-    image.save(buf, format="JPEG", quality=75)
-    return buf.getvalue()
+    grp = raw.reshape(HEIGHT, WIDTH // 4, 5).astype(np.uint16)
+    p0 = (grp[:, :, 0] << 2) | (grp[:, :, 4] & 3)
+    p1 = (grp[:, :, 1] << 2) | ((grp[:, :, 4] >> 2) & 3)
+    p2 = (grp[:, :, 2] << 2) | ((grp[:, :, 4] >> 4) & 3)
+    p3 = (grp[:, :, 3] << 2) | ((grp[:, :, 4] >> 6) & 3)
+    pix = np.empty((HEIGHT, WIDTH), dtype=np.float32)
+    pix[:, 0::4] = p0
+    pix[:, 1::4] = p1
+    pix[:, 2::4] = p2
+    pix[:, 3::4] = p3
+    red = pix[0::2, 0::2]
+    green = 0.5 * (pix[0::2, 1::2] + pix[1::2, 0::2])
+    blue = pix[1::2, 1::2]
+    red = np.clip(red - 64.0, 0, None)
+    green = np.clip(green - 64.0, 0, None)
+    blue = np.clip(blue - 64.0, 0, None)
+    mid = (green > 40.0) & (green < 700.0)
+    if np.any(mid):
+        means = np.array([red[mid].mean(), green[mid].mean(), blue[mid].mean()], dtype=np.float32)
+    else:
+        means = np.array([red.mean(), green.mean(), blue.mean()], dtype=np.float32)
+    gains = float(means[1]) / np.maximum(means, 1.0)
+    red *= gains[0]
+    blue *= gains[2]
+    sat = green >= 900.0
+    luma = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    usable = luma[luma < 900.0]
+    peak = max(float(np.percentile(usable if usable.size else luma, 99.0)), 1.0)
+    rgb = np.clip(np.dstack((red, green, blue)) * (255.0 / peak), 0, 255).astype(np.uint8)
+    rgb[sat] = 255
+    return simplejpeg.encode_jpeg(np.ascontiguousarray(rgb), quality=80, colorspace="RGB")
 
 
 def prepare() -> None:
+    global sensor_node
     media = "/dev/media0"
     text = ""
     for index in range(8):
@@ -73,7 +123,7 @@ def prepare() -> None:
             break
     match = re.search(r"gs23 [0-9a-f]+-[0-9a-f]+", text)
     sensor = match.group(0) if match else "gs23 10-0030"
-    fmt = "SGRBG10_1X10/1920x1200 field:none colorspace:raw"
+    fmt = "SRGGB10_1X10/1920x1200 field:none colorspace:raw"
     commands = [
         ["media-ctl", "-d", media, "-V", f"'{sensor}':0 [fmt:{fmt}]"],
         ["media-ctl", "-d", media, "-V", f"'csi2':0 [fmt:{fmt}]"],
@@ -88,6 +138,8 @@ def prepare() -> None:
     ]
     for command in commands:
         subprocess.run(command, check=True)
+    sensor_node = find_sensor()
+    apply_rate(wanted)
 
 
 def capture() -> None:
@@ -114,18 +166,43 @@ def capture() -> None:
             latest = jpeg
         frames += 1
         now = time.monotonic()
-        if now - mark >= 2:
+        if now - mark >= 1:
             fps = frames / (now - mark)
             frames = 0
             mark = now
-            print(f"{fps:.1f} fps", flush=True)
+            print(f"{fps:.1f} fps, selected {wanted}", flush=True)
 
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def do_GET(self) -> None:
-        if self.path.startswith("/stream"):
+        parsed = urlparse(self.path)
+        if parsed.path == "/status":
+            with lock:
+                shown = fps
+            body = f"{wanted} {shown:.1f}".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if parsed.path == "/rate":
+            query = parse_qs(parsed.query)
+            try:
+                rate = int(query.get("fps", ["20"])[0])
+            except ValueError:
+                rate = 20
+            apply_rate(rate)
+            body = f"{wanted} {fps:.1f}".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if parsed.path.startswith("/stream"):
             self.send_response(200)
             self.send_header("Cache-Control", "no-cache")
             self.send_header(
@@ -137,7 +214,7 @@ class Handler(BaseHTTPRequestHandler):
                     with lock:
                         jpeg = latest
                     if not jpeg:
-                        time.sleep(0.05)
+                        time.sleep(0.02)
                         continue
                     self.wfile.write(
                         b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: "
@@ -147,20 +224,39 @@ class Handler(BaseHTTPRequestHandler):
                         + b"\r\n"
                     )
                     self.wfile.flush()
-                    time.sleep(0.05)
+                    time.sleep(0.01)
             except (BrokenPipeError, ConnectionResetError):
                 return
             return
-        page = """<!doctype html>
+        buttons = "".join(
+            f'<button onclick="setRate({rate})">{rate} fps</button>' for rate in RATES
+        )
+        page = f"""<!doctype html>
 <meta charset="utf-8">
 <title>GS2.3 live</title>
 <style>
-body { margin: 0; background: #111; color: #ddd; font: 16px sans-serif; }
-img { width: 100%; height: auto; background: #000; }
-p { margin: 8px 12px; }
+body {{ margin: 0; background: #111; color: #ddd; font: 16px sans-serif; }}
+img {{ width: 100%; height: auto; background: #000; }}
+p {{ margin: 8px 12px; }}
+button {{ margin: 0 6px 8px 0; padding: 6px 10px; }}
 </style>
-<p>GS2.3 on CAM0, 1920x1200 color RAW10.</p>
+<p>GS2.3 on CAM0. {buttons}</p>
+<p id="status">selected {wanted} fps</p>
 <img src="/stream" alt="live">
+<script>
+function setRate(rate) {{
+  fetch("/rate?fps=" + rate).then(r => r.text()).then(t => {{
+    document.getElementById("status").textContent = "selected " + t.split(" ")[0] + " fps";
+  }});
+}}
+setInterval(() => {{
+  fetch("/status").then(r => r.text()).then(t => {{
+    const parts = t.split(" ");
+    document.getElementById("status").textContent =
+      "selected " + parts[0] + " fps, showing " + parts[1] + " fps";
+  }});
+}}, 1000);
+</script>
 """
         body = page.encode()
         self.send_response(200)
