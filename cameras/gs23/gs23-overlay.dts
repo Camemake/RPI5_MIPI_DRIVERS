@@ -85,4 +85,17 @@
 			status = "disabled";
 		};
 	};
+
+	fragment@6 {
+		target = <&cam_node>;
+		__dormant__ {
+			kaimou,trigger;
+			fsync-gpios = <&rp1_gpio 23 0>;
+			efsync-gpios = <&rp1_gpio 22 0>;
+		};
+	};
+
+	__overrides__ {
+		trigger = <0>,"+6";
+	};
 };

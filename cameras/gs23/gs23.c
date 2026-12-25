@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0
+#include <linux/bits.h>
 #include <linux/clk.h>
 #include <linux/delay.h>
+#include <linux/device.h>
 #include <linux/gpio/consumer.h>
 #include <linux/i2c.h>
+#include <linux/sysfs.h>
 #include <linux/minmax.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
@@ -15,8 +18,21 @@
 #define GS23_REG_CHIP_ID		0x3000
 #define GS23_CHIP_ID			0x2021
 #define GS23_REG_DELAY			0xffff
+#define GS23_REG_PAD			0x300c
 #define GS23_REG_MODE			0x300e
 #define GS23_MODE_STANDBY		0x00
+#define GS23_MODE_MASTER		0x01
+#define GS23_MODE_SLAVE			0x02
+#define GS23_PAD_FSYNC_RISE		BIT(2)
+#define GS23_PAD_EFSYNC_RISE		BIT(3)
+#define GS23_PULSE_US			20
+
+enum gs23_trigger_mode {
+	GS23_TRIG_CONTINUOUS,
+	GS23_TRIG_READOUT,
+	GS23_TRIG_PULSE,
+	GS23_TRIG_SINGLE,
+};
 
 #define GS23_WIDTH			1920
 #define GS23_HEIGHT			1200
@@ -59,6 +75,8 @@ struct gs23 {
 	struct i2c_client *client;
 	struct clk *xclk;
 	struct gpio_desc *reset_gpio;
+	struct gpio_desc *fsync_gpio;
+	struct gpio_desc *efsync_gpio;
 	struct regulator_bulk_data supplies[3];
 	struct mutex lock;
 	struct v4l2_ctrl *vblank;
@@ -67,6 +85,8 @@ struct gs23 {
 	u16 vts;
 	u16 exposure_lines;
 	u16 gain_code;
+	enum gs23_trigger_mode trigger_mode;
+	bool trigger;
 	bool streaming;
 };
 
@@ -108,6 +128,74 @@ static int gs23_read16(struct gs23 *sensor, u16 reg, u16 *val)
 		return ret < 0 ? ret : -EIO;
 	*val = ((u16)buf[0] << 8) | buf[1];
 	return 0;
+}
+
+static int gs23_read(struct gs23 *sensor, u16 reg, u8 *val)
+{
+	struct i2c_msg msgs[2];
+	u8 addr[2] = { reg >> 8, reg & 0xff };
+	int ret;
+
+	msgs[0].addr = sensor->client->addr;
+	msgs[0].flags = 0;
+	msgs[0].len = 2;
+	msgs[0].buf = addr;
+	msgs[1].addr = sensor->client->addr;
+	msgs[1].flags = I2C_M_RD;
+	msgs[1].len = 1;
+	msgs[1].buf = val;
+
+	ret = i2c_transfer(sensor->client->adapter, msgs, 2);
+	if (ret != 2)
+		return ret < 0 ? ret : -EIO;
+	return 0;
+}
+
+static u8 gs23_stream_mode(struct gs23 *sensor)
+{
+	u8 mode;
+
+	if (!sensor->trigger)
+		return GS23_MODE_MASTER;
+
+	mode = GS23_MODE_SLAVE;
+	if (sensor->trigger_mode == GS23_TRIG_SINGLE)
+		mode |= BIT(2);
+	else if (sensor->trigger_mode == GS23_TRIG_READOUT)
+		mode |= 1 << 3;
+	else if (sensor->trigger_mode == GS23_TRIG_PULSE)
+		mode |= 3 << 3;
+	return mode;
+}
+
+static int gs23_apply_mode(struct gs23 *sensor, bool stream)
+{
+	u8 pad;
+	int ret;
+
+	if (!stream)
+		return gs23_write(sensor, GS23_REG_MODE, GS23_MODE_STANDBY);
+
+	if (sensor->trigger) {
+		ret = gs23_read(sensor, GS23_REG_PAD, &pad);
+		if (ret)
+			return ret;
+		pad |= GS23_PAD_FSYNC_RISE | GS23_PAD_EFSYNC_RISE;
+		ret = gs23_write(sensor, GS23_REG_PAD, pad);
+		if (ret)
+			return ret;
+	}
+
+	return gs23_write(sensor, GS23_REG_MODE, gs23_stream_mode(sensor));
+}
+
+static void gs23_pulse(struct gpio_desc *gpio)
+{
+	if (!gpio)
+		return;
+	gpiod_set_value_cansleep(gpio, 1);
+	udelay(GS23_PULSE_US);
+	gpiod_set_value_cansleep(gpio, 0);
 }
 
 static int gs23_power(struct gs23 *sensor, bool on)
@@ -206,12 +294,12 @@ static int gs23_start(struct gs23 *sensor)
 	ret = gs23_write(sensor, 0x4a02, 0x01);
 	if (ret)
 		return ret;
-	return gs23_write(sensor, GS23_REG_MODE, 0x01);
+	return gs23_apply_mode(sensor, true);
 }
 
 static int gs23_stop(struct gs23 *sensor)
 {
-	return gs23_write(sensor, GS23_REG_MODE, GS23_MODE_STANDBY);
+	return gs23_apply_mode(sensor, false);
 }
 
 static int gs23_s_stream(struct v4l2_subdev *sd, int enable)
@@ -443,6 +531,135 @@ static int gs23_parse_endpoint(struct gs23 *sensor)
 	return 0;
 }
 
+static ssize_t trigger_store(struct device *dev, struct device_attribute *attr,
+			     const char *buf, size_t count)
+{
+	struct v4l2_subdev *sd = dev_get_drvdata(dev);
+	struct gs23 *sensor = to_gs23(sd);
+	unsigned long value;
+	int ret;
+
+	ret = kstrtoul(buf, 0, &value);
+	if (ret)
+		return ret;
+	if (!value)
+		return count;
+
+	mutex_lock(&sensor->lock);
+	gs23_pulse(sensor->fsync_gpio);
+	mutex_unlock(&sensor->lock);
+	return count;
+}
+
+static ssize_t sync_store(struct device *dev, struct device_attribute *attr,
+			  const char *buf, size_t count)
+{
+	struct v4l2_subdev *sd = dev_get_drvdata(dev);
+	struct gs23 *sensor = to_gs23(sd);
+	unsigned long value;
+	int ret;
+
+	ret = kstrtoul(buf, 0, &value);
+	if (ret)
+		return ret;
+	if (!value)
+		return count;
+
+	mutex_lock(&sensor->lock);
+	gs23_pulse(sensor->efsync_gpio);
+	mutex_unlock(&sensor->lock);
+	return count;
+}
+
+static ssize_t trigger_mode_show(struct device *dev,
+				 struct device_attribute *attr, char *buf)
+{
+	struct v4l2_subdev *sd = dev_get_drvdata(dev);
+	struct gs23 *sensor = to_gs23(sd);
+	const char *name;
+
+	switch (sensor->trigger_mode) {
+	case GS23_TRIG_READOUT:
+		name = "readout";
+		break;
+	case GS23_TRIG_PULSE:
+		name = "pulse";
+		break;
+	case GS23_TRIG_SINGLE:
+		name = "single";
+		break;
+	default:
+		name = "continuous";
+		break;
+	}
+	return sysfs_emit(buf, "%s\n", name);
+}
+
+static ssize_t trigger_mode_store(struct device *dev,
+				  struct device_attribute *attr,
+				  const char *buf, size_t count)
+{
+	struct v4l2_subdev *sd = dev_get_drvdata(dev);
+	struct gs23 *sensor = to_gs23(sd);
+	enum gs23_trigger_mode mode;
+	int ret = 0;
+
+	if (sysfs_streq(buf, "continuous"))
+		mode = GS23_TRIG_CONTINUOUS;
+	else if (sysfs_streq(buf, "readout"))
+		mode = GS23_TRIG_READOUT;
+	else if (sysfs_streq(buf, "pulse"))
+		mode = GS23_TRIG_PULSE;
+	else if (sysfs_streq(buf, "single"))
+		mode = GS23_TRIG_SINGLE;
+	else
+		return -EINVAL;
+
+	mutex_lock(&sensor->lock);
+	sensor->trigger_mode = mode;
+	if (sensor->streaming)
+		ret = gs23_apply_mode(sensor, true);
+	mutex_unlock(&sensor->lock);
+	return ret ? ret : count;
+}
+
+static DEVICE_ATTR_WO(trigger);
+static DEVICE_ATTR_WO(sync);
+static DEVICE_ATTR_RW(trigger_mode);
+
+static int gs23_create_trigger_files(struct gs23 *sensor)
+{
+	struct device *dev = &sensor->client->dev;
+	int ret;
+
+	ret = device_create_file(dev, &dev_attr_trigger);
+	if (ret)
+		return ret;
+	ret = device_create_file(dev, &dev_attr_sync);
+	if (ret) {
+		device_remove_file(dev, &dev_attr_trigger);
+		return ret;
+	}
+	ret = device_create_file(dev, &dev_attr_trigger_mode);
+	if (ret) {
+		device_remove_file(dev, &dev_attr_sync);
+		device_remove_file(dev, &dev_attr_trigger);
+	}
+	return ret;
+}
+
+static void gs23_remove_trigger_files(struct gs23 *sensor)
+{
+	struct device *dev;
+
+	if (!sensor->trigger)
+		return;
+	dev = &sensor->client->dev;
+	device_remove_file(dev, &dev_attr_trigger_mode);
+	device_remove_file(dev, &dev_attr_sync);
+	device_remove_file(dev, &dev_attr_trigger);
+}
+
 static int gs23_probe(struct i2c_client *client)
 {
 	struct device *dev = &client->dev;
@@ -471,6 +688,19 @@ static int gs23_probe(struct i2c_client *client)
 	if (IS_ERR(sensor->reset_gpio))
 		return dev_err_probe(dev, PTR_ERR(sensor->reset_gpio),
 				     "reset gpio\n");
+
+	sensor->trigger = device_property_read_bool(dev, "kaimou,trigger");
+	sensor->trigger_mode = GS23_TRIG_CONTINUOUS;
+	if (sensor->trigger) {
+		sensor->fsync_gpio = devm_gpiod_get(dev, "fsync", GPIOD_OUT_LOW);
+		if (IS_ERR(sensor->fsync_gpio))
+			return dev_err_probe(dev, PTR_ERR(sensor->fsync_gpio),
+					     "fsync gpio\n");
+		sensor->efsync_gpio = devm_gpiod_get(dev, "efsync", GPIOD_OUT_LOW);
+		if (IS_ERR(sensor->efsync_gpio))
+			return dev_err_probe(dev, PTR_ERR(sensor->efsync_gpio),
+					     "efsync gpio\n");
+	}
 
 	ret = gs23_parse_endpoint(sensor);
 	if (ret)
@@ -505,7 +735,16 @@ static int gs23_probe(struct i2c_client *client)
 	if (ret)
 		goto err_power;
 
+	if (sensor->trigger) {
+		ret = gs23_create_trigger_files(sensor);
+		if (ret)
+			goto err_subdev_unreg;
+	}
+
 	return 0;
+
+err_subdev_unreg:
+	v4l2_async_unregister_subdev(&sensor->sd);
 
 err_power:
 	gs23_power(sensor, false);
@@ -524,6 +763,7 @@ static void gs23_remove(struct i2c_client *client)
 	struct v4l2_subdev *sd = i2c_get_clientdata(client);
 	struct gs23 *sensor = to_gs23(sd);
 
+	gs23_remove_trigger_files(sensor);
 	v4l2_async_unregister_subdev(sd);
 	gs23_power(sensor, false);
 	v4l2_subdev_cleanup(sd);

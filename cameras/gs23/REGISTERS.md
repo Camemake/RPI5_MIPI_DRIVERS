@@ -60,7 +60,7 @@ The list writes `0x01` first, waits 1 ms, then writes `0x02`. Near the end it wr
 | 2 | `SLAVE_MOD` | 0 is continuous frame-sync trigger. 1 is a single trigger |
 | 4:3 | `FSYNC_MOD` | In continuous trigger mode, 0 triggers exposure on the active edge, 1 triggers readout, and 3 uses the pulse width as the exposure |
 
-The streamed value is `0x01`: master exposure, image enable set, frame sync not used. This connector has no frame-sync wire. Standby writes `0x00`. The fields below are the rest of the sync and trigger block. The streamed list does not write them, so they stay at the reset values.
+The streamed value is `0x01`: master exposure, image enable set, frame sync not used. The 22-pin connector has no frame-sync wire. The FPC has two solder pads, trigger and sync. Standby writes `0x00`. The overlay parameter `trigger` starts slave mode instead, and the wiring is in [TRIGGER.md](TRIGGER.md). The fields below are the rest of the sync and trigger block. The streamed list does not write them, so they stay at the reset values.
 
 ### Sync and trigger
 

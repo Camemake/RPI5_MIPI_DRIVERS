@@ -114,4 +114,7 @@ if [ "$SENSOR" = "gs23" ]; then
   echo "The tuned GS2.3 ISP picture is a second step, after that reboot:"
   echo "  bash cameras/gs23/install_isp.sh"
   echo "  bash cameras/gs23/view_isp.sh"
+  echo
+  echo "Trigger and sync stay off until the wires in cameras/gs23/TRIGGER.md are soldered."
+  echo "This install writes dtoverlay=gs23. After the wires are in place, change that line to dtoverlay=gs23,trigger and reboot."
 fi

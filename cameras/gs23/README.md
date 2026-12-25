@@ -49,4 +49,6 @@ The driver exposes exposure, analogue gain, and vertical blanking. Exposure is a
 
 GPIO 34 is the reset and it is active low. The chip answers only while that pin is high. Do not drive GPIO 35. The crystal is the clock.
 
-Every register this driver writes, and what each named one does, is in [REGISTERS.md](REGISTERS.md). That file also lists the frame-sync, trigger, and strobe fields. The streamed mode is free-running master mode. The rest of the numbers are in [DETAILS.md](../../DETAILS.md).
+Every register this driver writes, and what each named one does, is in [REGISTERS.md](REGISTERS.md). That file also lists the frame-sync, trigger, and strobe fields. The streamed mode is free-running master mode.
+
+Trigger and sync are a separate option. The FPC has two solder pads for them. The 22-pin connector does not carry those pads. Solder the trigger pad to GPIO 23 and the sync pad to GPIO 22 through a 1.8 V level shifter, then set `dtoverlay=gs23,trigger`. The wiring, the boot line, and the pulse commands are in [TRIGGER.md](TRIGGER.md). The rest of the numbers are in [DETAILS.md](../../DETAILS.md).
