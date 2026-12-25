@@ -8,7 +8,7 @@ The packaged Raspberry Pi libcamera has no GS2.3 helper, so `rpicam-hello` still
 
 `gs23.json` is a PiSP tuning file, version 2.0.
 
-- Black level 4096, which is 64 DN in the 16-bit PiSP scale
+- Black level 15744, which is 246 DN in the 16-bit PiSP scale. The driver turns the on-sensor tone curve on, and that curve lifts the linear black of about 64 DN to about 246 DN
 - Bayesian AWB, with the measured curve `0.5025, 0.4721` at 3500 K, 4000 K, and 5000 K
 - One colour matrix, measured at 4000 K:
 

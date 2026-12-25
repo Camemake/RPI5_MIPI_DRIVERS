@@ -37,6 +37,8 @@ The raw preview is a color picture of the 1920×1200 frame, at half size, with t
 
 The ISP page is the full 1920×1200 picture after PiSP, white balance, and the colour matrix in `gs23.json`. On the tested Pi that page ran at 60 frames a second. The raw preview page has 10, 20, 30, and 60 fps buttons.
 
+The driver turns the on-sensor tone curve on at stream start: `0x4a00=0x00`, then `0x4a02=0x01`. That curve is the HDR path. It lifts the raw black from about 64 DN to about 246 DN, so `gs23.json` uses black level 15744.
+
 ## For someone wiring this into their own software
 
 I2C address `0x30`. Chip id at `0x3000` is `0x2021`. Registers are 16-bit address and 8-bit value.

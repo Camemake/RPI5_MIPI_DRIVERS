@@ -200,6 +200,12 @@ static int gs23_start(struct gs23 *sensor)
 	ret = gs23_write(sensor, 0x3109, sensor->gain_code & 0xff);
 	if (ret)
 		return ret;
+	ret = gs23_write(sensor, 0x4a00, 0x00);
+	if (ret)
+		return ret;
+	ret = gs23_write(sensor, 0x4a02, 0x01);
+	if (ret)
+		return ret;
 	return gs23_write(sensor, GS23_REG_MODE, 0x01);
 }
 

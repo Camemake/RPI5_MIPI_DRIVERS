@@ -216,6 +216,12 @@ The row at `0x3602` opens the analog timing block. The following `0x36` page is 
 
 `0x4102`, `0x4103`, `0x4203`, and `0x4502` are the black-level and defective-pixel rows. The last `0x4102` is `0x1b`. The last `0x4203` is `0x2b`. `0x4502` bits are `DPC_EN` bit 0, `PEDESTAL_EN` bit 1, `DPC_BYPASS_EN` bit 2, and `DPC_MOD` bit 3. The list writes `0x04`, so bypass is set and the correction is off. `0x01` turns the correction on, and that mode mixes neighbouring Bayer colours. `0x4103` = `0x00`. These rows stay in the order written. Duplicate addresses are later revisions.
 
+### `0x4a00` tone curve
+
+The `0x4a` page is the on-sensor tone curve. Bit 0 of `0x4a00` is the page lock. 1 is locked. 0 unlocks the page. The driver writes `0x4a00=0x00` and then `0x4a02=0x01` before stream on. `0x4a02=0x01` turns the curve on. `0x4a02=0x00` leaves the raw frame linear.
+
+The curve is 30 big-endian 16-bit points starting at `0x4a05`. The loaded points are 73, 135, 189, 233, 263, 291, 308, 325, 355, 377, 398, 419, 430, 447, 475, 499, 535, 550, 580, 614, 650, 674, 702, 731, 787, 826, 863, 897, 963, 1023. With the curve on, a linear black of about 64 DN comes out near 246 DN. The PiSP tuning file uses black level 15744 for that lifted pedestal.
+
 ## Write order
 
 424 rows, in the order the driver writes them. A delay row has no register.

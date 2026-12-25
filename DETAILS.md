@@ -266,8 +266,9 @@ Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaim
 - Line length is 2200. Frame length is 2222, which is 60 fps. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
 - The driver exposes exposure, analogue gain, and vertical blanking. Pixel rate is 293333333. Vertical blanking selects 10, 20, 30, or 60 fps
 - `0x4502=0x04` leaves defective-pixel correction in bypass, so the Bayer colours stay separate
+- Stream start writes `0x4a00=0x00` and `0x4a02=0x01`. That turns the on-sensor tone curve on. The curve is 30 points from `0x4a05`. It lifts a linear black of about 64 DN to about 246 DN
 - The raw browser preview is the half-size RGGB sample, with the raw channels balanced
-- The PiSP tuning file is `cameras/gs23/gs23.json`. Black level is 4096. AWB is the measured curve `0.5025, 0.4721`. The colour matrix is the 4000 K matrix in that file. The ISP steps are in `cameras/gs23/ISP.md`
+- The PiSP tuning file is `cameras/gs23/gs23.json`. Black level is 15744. AWB is the measured curve `0.5025, 0.4721`. The colour matrix is the 4000 K matrix in that file. The ISP steps are in `cameras/gs23/ISP.md`
 
 ## OV7251
 
