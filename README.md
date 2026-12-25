@@ -110,7 +110,7 @@ The AR0145 preview is color, at the full 1280×800. The crystal on the module is
 
 The AR2020 preview is color, at 640×480 from the 5120×3840 frame. The register list was written for a 20 MHz clock. The crystal is on the module. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. The module is the [AR2020 20MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ar2020-rpi-ar2020-20mp-ff-for-raspberry-pi-1110).
 
-The GS2.3 preview is the raw color picture, at half of 1920×1200. The crystal on the module is 27 MHz. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. Kaimou: https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf.
+The GS2.3 preview is the raw color picture, at half of 1920×1200. The crystal on the module is 27 MHz. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. After the driver is installed, `bash cameras/gs23/install_isp.sh` builds libcamera with the GS2.3 helper and installs the PiSP tuning file `cameras/gs23/gs23.json`. `bash cameras/gs23/view_isp.sh` then shows the full 1920×1200 ISP picture. Those steps are in [cameras/gs23/ISP.md](cameras/gs23/ISP.md). Kaimou: https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf.
 
 The OV7251 preview is gray, at the full 640×480, about 30 frames a second. It is a monochrome global-shutter sensor. The crystal on the module is 24 MHz. GPIO 34 is the camera-power pin and the driver raises it while the sensor is on. Do not drive a clock into GPIO 35. The module is the [OV7251 VGA FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov7251-rpi-ov7251-vga-ff-for-raspberry-pi-1083).
 
@@ -146,7 +146,7 @@ CAM/DISP 0 on a Raspberry Pi 5. That socket is the one closer to the Ethernet po
 
 ### Why is the camera missing from rpicam-hello?
 
-The Raspberry Pi camera stack has no helper for these sensors. `rpicam-hello` and libcamera leave them off the camera list. The kernel driver in the matching folder is what streams, and `view.sh` shows the picture at `http://<the-pi>:8090/`.
+The packaged Raspberry Pi camera stack has no helper for these sensors. `rpicam-hello` and libcamera leave them off the camera list. The kernel driver in the matching folder is what streams, and `view.sh` shows the picture at `http://<the-pi>:8090/`. The GS2.3 is the exception after `bash cameras/gs23/install_isp.sh`: that build adds the GS2.3 helper and the tuning file, and `rpicam-hello` then lists the camera when it is pointed at `/usr/local`.
 
 ### Is there a Raspberry Pi 5 driver for the Sony IMX586?
 
@@ -186,7 +186,7 @@ Yes. `bash install.sh ov7251` installs the tested mode: 640×480, mono RAW10, 1 
 
 ### Is there a Raspberry Pi 5 driver for the Kaimou GS2.3?
 
-Yes. `bash install.sh gs23` installs the tested mode: 1920×1200, RAW10, RGGB, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The list was written for 27 MHz. The crystal is on the module. The chip answers at I2C `0x30`, and the id at `0x3000` is `0x2021`. GPIO 34 is the reset, active low, and the driver holds it high. Do not drive GPIO 35. Kaimou: https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf. The receiver logged `Using a link rate of 405 Mbps`. The preview is the raw color picture. The sensor page is https://www.kaimou-semiconductor.com/.
+Yes. `bash install.sh gs23` installs the tested mode: 1920×1200, RAW10, RGGB, 2 MIPI lanes, 202.5 MHz link, on CAM/DISP 0. The list was written for 27 MHz. The crystal is on the module. The chip answers at I2C `0x30`, and the id at `0x3000` is `0x2021`. GPIO 34 is the reset, active low, and the driver holds it high. Do not drive GPIO 35. Kaimou: https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf. The receiver logged `Using a link rate of 405 Mbps`. The raw preview is the color picture. The PiSP tuning file is `cameras/gs23/gs23.json`, and the ISP steps are in [cameras/gs23/ISP.md](cameras/gs23/ISP.md). The sensor page is https://www.kaimou-semiconductor.com/.
 
 ### Is there a Raspberry Pi 5 driver for the onsemi AR2020?
 
@@ -231,6 +231,8 @@ Camemake publishes this repository and sells the modules. Engineering is in Berl
 | `cameras/<name>/REGISTERS.md` | Every register the driver names or writes |
 | `cameras/<name>/<name>-overlay.dts` | The Pi 5 device-tree overlay for CAM/DISP 0 |
 | `cameras/<name>/live.py` | The preview page |
+| `cameras/gs23/gs23.json` | The GS2.3 PiSP tuning file |
+| `cameras/gs23/ISP.md` | How to build libcamera for the GS2.3 and open the ISP picture |
 | `DETAILS.md` | Chip id, lanes, link frequency, and the other numbers |
 
 The kernel modules are GPL-2.0-only, the same license as the Linux kernel.

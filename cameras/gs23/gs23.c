@@ -24,6 +24,8 @@
 #define GS23_LINK_HZ			202500000ULL
 #define GS23_LINE_LENGTH		2200
 #define GS23_FRAME_LENGTH		1250
+#define GS23_PIXEL_RATE			73333333ULL
+#define GS23_VTS_MAX			3334
 
 struct gs23_reg {
 	u16 addr;
@@ -58,6 +60,12 @@ struct gs23 {
 	struct gpio_desc *reset_gpio;
 	struct regulator_bulk_data supplies[3];
 	struct mutex lock;
+	struct v4l2_ctrl *vblank;
+	struct v4l2_ctrl *exposure;
+	struct v4l2_ctrl *analogue_gain;
+	u16 vts;
+	u16 exposure_lines;
+	u16 gain_code;
 	bool streaming;
 };
 
@@ -166,12 +174,32 @@ static int gs23_start(struct gs23 *sensor)
 			msleep(gs23_1920x1200[i].val);
 			continue;
 		}
+		if (gs23_1920x1200[i].addr == GS23_REG_MODE)
+			continue;
 		ret = gs23_write(sensor, gs23_1920x1200[i].addr,
 				 gs23_1920x1200[i].val);
 		if (ret)
 			return ret;
 	}
-	return 0;
+	ret = gs23_write(sensor, 0x3110, sensor->vts >> 8);
+	if (ret)
+		return ret;
+	ret = gs23_write(sensor, 0x3111, sensor->vts & 0xff);
+	if (ret)
+		return ret;
+	ret = gs23_write(sensor, 0x3102, sensor->exposure_lines >> 8);
+	if (ret)
+		return ret;
+	ret = gs23_write(sensor, 0x3103, sensor->exposure_lines & 0xff);
+	if (ret)
+		return ret;
+	ret = gs23_write(sensor, 0x3108, sensor->gain_code >> 8);
+	if (ret)
+		return ret;
+	ret = gs23_write(sensor, 0x3109, sensor->gain_code & 0xff);
+	if (ret)
+		return ret;
+	return gs23_write(sensor, GS23_REG_MODE, 0x01);
 }
 
 static int gs23_stop(struct gs23 *sensor)
@@ -281,29 +309,84 @@ static const struct v4l2_subdev_ops gs23_subdev_ops = {
 	.pad = &gs23_pad_ops,
 };
 
+static int gs23_s_ctrl(struct v4l2_ctrl *ctrl)
+{
+	struct gs23 *sensor = container_of(ctrl->handler, struct gs23,
+					   ctrl_handler);
+	u16 vts;
+	int ret = 0;
+
+	if (ctrl->id == V4L2_CID_EXPOSURE) {
+		sensor->exposure_lines = ctrl->val;
+		if (!sensor->streaming)
+			return 0;
+		ret = gs23_write(sensor, 0x3102, sensor->exposure_lines >> 8);
+		if (ret)
+			return ret;
+		return gs23_write(sensor, 0x3103, sensor->exposure_lines & 0xff);
+	}
+
+	if (ctrl->id == V4L2_CID_ANALOGUE_GAIN) {
+		sensor->gain_code = ctrl->val;
+		if (!sensor->streaming)
+			return 0;
+		ret = gs23_write(sensor, 0x3108, sensor->gain_code >> 8);
+		if (ret)
+			return ret;
+		return gs23_write(sensor, 0x3109, sensor->gain_code & 0xff);
+	}
+
+	if (ctrl->id != V4L2_CID_VBLANK)
+		return 0;
+
+	vts = GS23_HEIGHT + ctrl->val;
+	sensor->vts = vts;
+	if (!sensor->streaming)
+		return 0;
+
+	ret = gs23_write(sensor, 0x3110, vts >> 8);
+	if (ret)
+		return ret;
+	return gs23_write(sensor, 0x3111, vts & 0xff);
+}
+
+static const struct v4l2_ctrl_ops gs23_ctrl_ops = {
+	.s_ctrl = gs23_s_ctrl,
+};
+
 static int gs23_init_controls(struct gs23 *sensor)
 {
 	struct v4l2_ctrl_handler *hdl = &sensor->ctrl_handler;
-	const u64 pixel_rate = GS23_LINK_HZ * 2 * GS23_LANES / 10;
 	const s32 hblank = GS23_LINE_LENGTH - GS23_WIDTH;
 	const s32 vblank = GS23_FRAME_LENGTH - GS23_HEIGHT;
+	const s32 vblank_max = GS23_VTS_MAX - GS23_HEIGHT;
 	int ret;
 
-	ret = v4l2_ctrl_handler_init(hdl, 4);
+	ret = v4l2_ctrl_handler_init(hdl, 6);
 	if (ret)
 		return ret;
 
+	hdl->lock = &sensor->lock;
 	v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ,
 			       0, 0, gs23_link_freq);
 	v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_PIXEL_RATE,
-			  pixel_rate, pixel_rate, 1, pixel_rate);
+			  GS23_PIXEL_RATE, GS23_PIXEL_RATE, 1, GS23_PIXEL_RATE);
 	v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_HBLANK, hblank, hblank, 1, hblank);
-	v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_VBLANK, vblank, vblank, 1, vblank);
+	sensor->vblank = v4l2_ctrl_new_std(hdl, &gs23_ctrl_ops, V4L2_CID_VBLANK,
+					  vblank, vblank_max, 1, vblank);
+	sensor->exposure = v4l2_ctrl_new_std(hdl, &gs23_ctrl_ops, V4L2_CID_EXPOSURE,
+					     1, GS23_FRAME_LENGTH - 50, 1, 594);
+	sensor->analogue_gain = v4l2_ctrl_new_std(hdl, &gs23_ctrl_ops,
+						  V4L2_CID_ANALOGUE_GAIN,
+						  0, 896, 1, 0);
 
 	if (hdl->error)
 		return hdl->error;
 
 	sensor->sd.ctrl_handler = hdl;
+	sensor->vts = GS23_FRAME_LENGTH;
+	sensor->exposure_lines = 594;
+	sensor->gain_code = 0;
 	return 0;
 }
 

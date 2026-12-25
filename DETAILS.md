@@ -264,7 +264,10 @@ Sensor: Kaimou GS2.3. https://www.kaimou-semiconductor.com/ and https://www.kaim
 - The list writes `0x3006=0x01`, waits 1 ms, then `0x3006=0x02`. Stream on is `0x300e=0x01` after `0x3006=0x00` and another 1 ms. Standby is `0x300e=0x00`
 - `0x300e=0x01` is master mode, free running. Slave trigger, pulse-width exposure, the software trigger at `0x3021` bit 0, and the strobe at `0x3127` are in [the register map](cameras/gs23/REGISTERS.md). The streamed list leaves those at their reset values. This connector has no frame-sync wire
 - Line length is 2200. Frame length is 1250. Exposure at stream on is 594 lines. Analog gain is 1×. Digital gain is 1×
-- The browser preview is the half-size raw RGGB sample, with the raw channels balanced
+- The driver exposes exposure, analogue gain, and vertical blanking. Pixel rate is 73333333
+- `0x4502=0x04` leaves defective-pixel correction in bypass, so the Bayer colours stay separate
+- The raw browser preview is the half-size RGGB sample, with the raw channels balanced
+- The PiSP tuning file is `cameras/gs23/gs23.json`. Black level is 4096. AWB is the measured curve `0.5025, 0.4721`. The colour matrix is the 4000 K matrix in that file. The ISP steps are in `cameras/gs23/ISP.md`
 
 ## OV7251
 

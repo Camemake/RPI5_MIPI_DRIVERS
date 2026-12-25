@@ -191,7 +191,7 @@ Bit 0 is `AEC_EN`. The list writes `0x02` and later `0x00`. The value at stream 
 
 ### PLL
 
-The clock block is the `0x3300` page. The list was written for a 27 MHz input. The module crystal is that input. Do not drive GPIO 35. The link the driver programs is 202.5 MHz. The receiver logged `Using a link rate of 405 Mbps`. The pixel rate the driver reports is `202500000 × 2 × 2 / 10` = 81000000.
+The clock block is the `0x3300` page. The list was written for a 27 MHz input. The module crystal is that input. Do not drive GPIO 35. The link the driver programs is 202.5 MHz. The receiver logged `Using a link rate of 405 Mbps`. The pixel rate the driver reports is 73333333, which is line length 2200 times frame length 1250 times about 26.67 frames a second.
 
 | Address | Value | Name |
 | --- | --- | --- |
@@ -214,7 +214,7 @@ The row at `0x3602` opens the analog timing block. The following `0x36` page is 
 
 ### Black level, clamp, and correction
 
-`0x4102`, `0x4103`, `0x4203`, and `0x4502` are the black-level and defective-pixel rows. The last `0x4102` is `0x1b`. The last `0x4203` is `0x2b`. `0x4502` = `0x01` turns defective-pixel correction on. `0x4103` = `0x00`. These rows stay in the order written. Duplicate addresses are later revisions.
+`0x4102`, `0x4103`, `0x4203`, and `0x4502` are the black-level and defective-pixel rows. The last `0x4102` is `0x1b`. The last `0x4203` is `0x2b`. `0x4502` bits are `DPC_EN` bit 0, `PEDESTAL_EN` bit 1, `DPC_BYPASS_EN` bit 2, and `DPC_MOD` bit 3. The list writes `0x04`, so bypass is set and the correction is off. `0x01` turns the correction on, and that mode mixes neighbouring Bayer colours. `0x4103` = `0x00`. These rows stay in the order written. Duplicate addresses are later revisions.
 
 ## Write order
 
@@ -823,7 +823,7 @@ The row at `0x3602` opens the analog timing block. The following `0x36` page is 
 - `0x4102` = `0x1b` `BLC_AFB_TIMING, BLC_STAT_EN, BLC_ADJ_MOD, BLC_FILTER, BLC_EN`
 - `0x4203` = `0x2b` `DBLC_DITHER_EN, DBLC_AVE_ROW_NUM, DBLC_FRAME_VALID, DBLC_STAT_EN, DBLC_MOD, DBLC_FILTER, DBLC_EN`
 - `0x5d00` = `0x1a` `BLC_K1_0`
-- `0x4502` = `0x01` `DPC_MOD, DPC_BYPASS_EN, PEDESTAL_EN, DPC_EN`
+- `0x4502` = `0x04` `DPC_MOD, DPC_BYPASS_EN, PEDESTAL_EN, DPC_EN`
 - `0x4602` = `0x00` `AEC_EN`
 - `0x4103` = `0x00` `BLC_AFB_MAX`
 - `0x3021` = `0x0c` `DC_SR_STATUS, DC_SR_ST, SR_ST, MIPI_ESCAPE, FSYNC_SOFT`

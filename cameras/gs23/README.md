@@ -22,15 +22,28 @@ bash view.sh gs23
 
 Open the address the second command prints. It looks like `http://192.168.x.x:8090/`. The full steps, including how to plug the flex into CAM/DISP 0, are in the [main guide](../../README.md).
 
+The raw preview is the half-size RGGB sample. The tuned PiSP picture is a second step, after that reboot:
+
+```bash
+bash cameras/gs23/install_isp.sh
+bash cameras/gs23/view_isp.sh
+```
+
+`install_isp.sh` builds Raspberry Pi libcamera with the GS2.3 helper and installs [gs23.json](gs23.json). The packaged `rpicam-hello` does not include that helper. The ISP steps, the tuning values, and the libcamera environment are in [ISP.md](ISP.md).
+
 ## What you should see
 
-A color picture of the raw 1920×1200 frame. The preview is the half-size RGGB sample, with the raw channels balanced so the whole scene is in color.
+The raw preview is a color picture of the 1920×1200 frame, at half size, with the raw channels balanced.
+
+The ISP page is the full 1920×1200 picture after PiSP, white balance, and the colour matrix in `gs23.json`. On the tested Pi that page ran at about 27 frames a second.
 
 ## For someone wiring this into their own software
 
 I2C address `0x30`. Chip id at `0x3000` is `0x2021`. Registers are 16-bit address and 8-bit value.
 
 1920×1200, RAW10, RGGB, fourcc `pRAA`, 2400 bytes per line. 2 lanes. Link 202.5 MHz. The receiver logs `Using a link rate of 405 Mbps`.
+
+The driver exposes exposure, analogue gain, and vertical blanking. Exposure is a line count. Analogue gain code is `1024 - 1024 / gain`. Pixel rate is 73333333.
 
 GPIO 34 is the reset and it is active low. The chip answers only while that pin is high. Do not drive GPIO 35. The crystal is the clock.
 

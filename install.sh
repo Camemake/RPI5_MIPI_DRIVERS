@@ -109,3 +109,9 @@ echo
 echo "After the Pi is back, from this same folder run:"
 echo "  bash view.sh $SENSOR"
 echo "Then open http://<the-pi-address>:8090/ in a browser on the same network."
+if [ "$SENSOR" = "gs23" ]; then
+  echo
+  echo "The tuned GS2.3 ISP picture is a second step, after that reboot:"
+  echo "  bash cameras/gs23/install_isp.sh"
+  echo "  bash cameras/gs23/view_isp.sh"
+fi
