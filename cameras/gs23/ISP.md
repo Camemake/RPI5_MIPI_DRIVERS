@@ -9,14 +9,14 @@ The packaged Raspberry Pi libcamera has no GS2.3 helper, so `rpicam-hello` leave
 `gs23.json` is a PiSP tuning file, version 2.0. These are the values that matched the ColorChecker picture on the tested Pi.
 
 - Black level 15744, which is 246 DN in the 16-bit PiSP scale. The driver turns the on-sensor tone curve on, and that curve lifts the linear black of about 64 DN to about 246 DN
-- Bayesian AWB, with the measured curve `0.5479, 0.6244` at 3500 K, 4000 K, and 5000 K. Libcamera reads those two numbers as the raw red and blue ratios. The gains are the reciprocals, about 1.825 and 1.601
+- Bayesian AWB, with the measured curve `0.5319, 0.5952` at 3500 K, 4000 K, and 5000 K. Libcamera reads those two numbers as the raw red and blue ratios. The gains are the reciprocals, about 1.880 and 1.680
 - Exposure target `y_target` 0.24 at low light, 0.25 at 1000 lux, and 0.26 at 10000 lux
 - One colour matrix, measured at 4000 K:
 
 ```
- 1.79377  -0.80984   0.01608
--0.25260   1.29684  -0.04425
- 0.08990  -0.81608   1.72619
+ 1.85554  -0.81844  -0.03710
+-0.36958   1.42534  -0.05577
+ 0.09021  -1.01676   1.92654
 ```
 
 The earlier curve `0.5025, 0.4721` and the earlier matrix belonged to the linear raw frame. After the tone curve is on, those values leave the gray patches magenta and the lamp pink. Use the values in this file with the HDR curve on.
@@ -115,7 +115,7 @@ for block in data["algorithms"]:
 PY
 ```
 
-The printed AWB curve has to be `0.5479, 0.6244`. The black level has to be 15744.
+The printed AWB curve has to be `0.5319, 0.5952`. The black level has to be 15744.
 
 ## See the ISP picture
 
