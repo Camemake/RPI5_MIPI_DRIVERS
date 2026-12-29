@@ -94,7 +94,7 @@ The OX05B1S preview looks magenta. That sensor sees infrared as well as color, a
 
 The OV9281 preview is gray, at the full 1280×800, about 20 frames a second. It is a monochrome global-shutter sensor. OMNIVISION's page lists 120 frames per second at a 24 MHz clock. This module's crystal is 27 MHz, and the tested link is 450 MHz. GPIO 34 is the camera-power pin and the driver raises it while the sensor is on. Do not drive a clock into GPIO 35. The Pi's own OV9281 overlay is for the other camera socket and a 24 MHz clock. `install.sh` keeps that in-kernel driver from binding. The module is the [OV9281 1MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov9281-rpi-ov9281-1mp-ff-for-raspberry-pi-1107).
 
-The AR0234CS preview is color, at the full 1920×1200. onsemi lists 120 frames per second for that size. The register list was written for a 24 MHz clock, and this module's crystal is 27 MHz, so the tested link is 506.25 MHz. The page updates a few times a second because it draws every pixel.
+The AR0234CS preview is color, at the full 1920×1200. onsemi lists 120 frames per second for that size. The register list was written for a 24 MHz clock, and this module's crystal is 27 MHz, so the tested link is 506.25 MHz. The page updates a few times a second because it draws every pixel. The PiSP picture is a second step, with `bash cameras/ar0234cs/install_isp.sh` and `bash cameras/ar0234cs/view_isp.sh`. The tuning file is `cameras/ar0234cs/ar0234cs.json`.
 
 The IMX908 preview is color, at half of 3856×2176. The clock is the crystal on the module. The tested link is 720 MHz, on 2 lanes. Contact Camemake for this module.
 
@@ -160,7 +160,7 @@ Yes. `bash install.sh imx675` installs 2608×1960, RAW10, GRBG, 2 lanes, 800 MHz
 
 ### Is there a Raspberry Pi 5 driver for the onsemi AR0234CS?
 
-Yes. `bash install.sh ar0234cs` installs the tested color mode: 1920×1200, RAW10, GRBG, 2 MIPI lanes, 506.25 MHz link, on CAM/DISP 0. onsemi describes the sensor at [AR0234CS](https://www.onsemi.com/products/sensors/image-sensors/ar0234cs). The catalog rate on that page is 120 frames per second. This package's register list was written for 24 MHz, and the module crystal is 27 MHz, so the link used here is 506.25 MHz. A 3 second capture held 160 frames. The mono AR0234, chip id 0x1a56, is a different part.
+Yes. `bash install.sh ar0234cs` installs the tested color mode: 1920×1200, RAW10, GRBG, 2 MIPI lanes, 506.25 MHz link, on CAM/DISP 0. onsemi describes the sensor at [AR0234CS](https://www.onsemi.com/products/sensors/image-sensors/ar0234cs). The catalog rate on that page is 120 frames per second. This package's register list was written for 24 MHz, and the module crystal is 27 MHz, so the link used here is 506.25 MHz. A 3 second capture held 160 frames. The mono AR0234, chip id 0x1a56, is a different part. The PiSP steps are in `cameras/ar0234cs/ISP.md`.
 
 ### Is there a Raspberry Pi 5 driver for the Sony IMX908?
 

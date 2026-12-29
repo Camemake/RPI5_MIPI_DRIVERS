@@ -40,6 +40,16 @@
 #define AR0234CS_LINK_HZ		506250000ULL
 #define AR0234CS_LINE_LENGTH		0x0264
 #define AR0234CS_FRAME_LENGTH		0x04c4
+#define AR0234CS_REG_EXPOSURE		0x3012
+#define AR0234CS_REG_ANALOG_GAIN	0x3060
+#define AR0234CS_EXPOSURE_MIN		1
+#define AR0234CS_EXPOSURE_MAX		1140
+#define AR0234CS_EXPOSURE_DEFAULT	732
+#define AR0234CS_GAIN_MIN		0x00
+#define AR0234CS_GAIN_MAX		0x40
+#define AR0234CS_GAIN_DEFAULT		0x0e
+/* 0x300c=612 is not the pixel line length. 53 fps at 202.5 MHz is 3114. */
+#define AR0234CS_HBLANK			1194
 
 struct ar0234cs_reg {
 	u16 addr;
@@ -129,6 +139,8 @@ struct ar0234cs {
 	struct regulator_bulk_data supplies[3];
 	struct mutex lock;
 	bool streaming;
+	u32 exposure_lines;
+	u32 gain_code;
 };
 
 static inline struct ar0234cs *to_ar0234cs(struct v4l2_subdev *sd)
@@ -231,6 +243,43 @@ static int ar0234cs_identify(struct ar0234cs *sensor)
 	return 0;
 }
 
+static int ar0234cs_set_exposure(struct ar0234cs *sensor, u32 lines)
+{
+	return ar0234cs_write16(sensor, AR0234CS_REG_EXPOSURE, lines);
+}
+
+static int ar0234cs_set_gain(struct ar0234cs *sensor, u32 code)
+{
+	return ar0234cs_write16(sensor, AR0234CS_REG_ANALOG_GAIN, code);
+}
+
+static int ar0234cs_s_ctrl(struct v4l2_ctrl *ctrl)
+{
+	struct ar0234cs *sensor = container_of(ctrl->handler, struct ar0234cs,
+					       ctrl_handler);
+
+	if (ctrl->id == V4L2_CID_EXPOSURE)
+		sensor->exposure_lines = ctrl->val;
+	else if (ctrl->id == V4L2_CID_ANALOGUE_GAIN)
+		sensor->gain_code = ctrl->val;
+
+	if (!sensor->streaming)
+		return 0;
+
+	switch (ctrl->id) {
+	case V4L2_CID_EXPOSURE:
+		return ar0234cs_set_exposure(sensor, sensor->exposure_lines);
+	case V4L2_CID_ANALOGUE_GAIN:
+		return ar0234cs_set_gain(sensor, sensor->gain_code);
+	default:
+		return -EINVAL;
+	}
+}
+
+static const struct v4l2_ctrl_ops ar0234cs_ctrl_ops = {
+	.s_ctrl = ar0234cs_s_ctrl,
+};
+
 static int ar0234cs_start(struct ar0234cs *sensor)
 {
 	unsigned int i;
@@ -250,6 +299,12 @@ static int ar0234cs_start(struct ar0234cs *sensor)
 		if (ret)
 			return ret;
 	}
+	ret = ar0234cs_set_exposure(sensor, sensor->exposure_lines);
+	if (ret)
+		return ret;
+	ret = ar0234cs_set_gain(sensor, sensor->gain_code);
+	if (ret)
+		return ret;
 	fsleep(50000);
 	return ar0234cs_write16(sensor, AR0234CS_REG_RESET, AR0234CS_MODE_STREAMING);
 }
@@ -365,25 +420,34 @@ static int ar0234cs_init_controls(struct ar0234cs *sensor)
 {
 	struct v4l2_ctrl_handler *hdl = &sensor->ctrl_handler;
 	const u64 pixel_rate = AR0234CS_LINK_HZ * 2 * AR0234CS_LANES / 10;
-	const s32 hblank = AR0234CS_LINE_LENGTH - AR0234CS_WIDTH;
+	const s32 hblank = AR0234CS_HBLANK;
 	const s32 vblank = AR0234CS_FRAME_LENGTH - AR0234CS_HEIGHT;
 	int ret;
 
-	ret = v4l2_ctrl_handler_init(hdl, 4);
+	ret = v4l2_ctrl_handler_init(hdl, 6);
 	if (ret)
 		return ret;
 
+	hdl->lock = &sensor->lock;
 	v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ,
 			       0, 0, ar0234cs_link_freq);
 	v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_PIXEL_RATE,
 			  pixel_rate, pixel_rate, 1, pixel_rate);
 	v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_HBLANK, hblank, hblank, 1, hblank);
 	v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_VBLANK, vblank, vblank, 1, vblank);
+	v4l2_ctrl_new_std(hdl, &ar0234cs_ctrl_ops, V4L2_CID_EXPOSURE,
+			  AR0234CS_EXPOSURE_MIN, AR0234CS_EXPOSURE_MAX, 1,
+			  AR0234CS_EXPOSURE_DEFAULT);
+	v4l2_ctrl_new_std(hdl, &ar0234cs_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
+			  AR0234CS_GAIN_MIN, AR0234CS_GAIN_MAX, 1,
+			  AR0234CS_GAIN_DEFAULT);
 
 	if (hdl->error)
 		return hdl->error;
 
 	sensor->sd.ctrl_handler = hdl;
+	sensor->exposure_lines = AR0234CS_EXPOSURE_DEFAULT;
+	sensor->gain_code = AR0234CS_GAIN_DEFAULT;
 	return 0;
 }
 

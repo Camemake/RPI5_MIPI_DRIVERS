@@ -155,8 +155,10 @@ Shop: [CM_MIPI_AR0234CS_RPI](https://www.camemake.eu/shop/cm-mipi-ar0234cs-rpi-a
 - 2 lanes. The table writes `0x31ae=0x0202`. Link 506.25 MHz, log line `1012 Mbps`
 - The 10-bit PLL list was written for a 24 MHz clock: pre-divider `0x302e=0x08`, multiplier `0x3030=0x96`, VCO 450 MHz. The module crystal is 27 MHz, so the same ratios run at 506.25 MHz (`450 * 27 / 24`). Leave the pre-divider at 8. Holding the link at 450 MHz by writing pre-divider 9 produced no frames
 - Soft reset is `0x301a=0x0001`, then 200 ms, then standby `0x301a=0x2058`. Stream on is `0x301a=0x205c`. Writing only `0x301c=0x01` did not start the stream
-- Frame length `0x300a=0x04c4` is 1220 lines. Line length `0x300c=0x0264` is 612. Exposure `0x3012=0x02dc` is 732 lines. Analog gain `0x3060=0x0e` is just above 1×
+- Frame length `0x300a=0x04c4` is 1220 lines. Line length `0x300c=0x0264` is 612. That register is not the pixel line length. Horizontal blank is 1194, so libcamera uses 3114 pixels per line. Pixel rate is 202500000
+- Exposure `0x3012` is a line count. The control is 1 to 1140, default 732. Analog gain `0x3060` is coarse in bits `[6:4]` and fine in bits `[3:0]`. Gain is `(1 << coarse) * (1 + fine/16)`. Default `0x0e` is 1.875×. The control goes to `0x40`, which is 16×
 - The browser preview is the full 1920×1200 frame, about 3 pictures a second
+- The PiSP tuning file is `cameras/ar0234cs/ar0234cs.json`. Black level is 4096. AWB is the curve `0.50, 0.50`. The colour matrix is the identity. The ISP steps are in `cameras/ar0234cs/ISP.md`
 
 ## IMX908
 
