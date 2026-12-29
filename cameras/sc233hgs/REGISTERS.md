@@ -19,12 +19,12 @@ The streamed mode is 1920×1200, RAW10, BGGR, 4 lanes. The receiver logged `Usin
 | VTS, the value that runs | `0x0c80` (3200) | `0x320e=0x0c`, `0x320f=0x80` at the end of the table |
 | Vertical blank | 2000 | 3200 − 1200 |
 | Exposure in the table | 64 lines | `0x3e00=0x00`, `0x3e01=0x40`, `0x3e02=0x00` |
-| Exposure the driver applies | 192 lines | `0x3e00=0x00`, `0x3e01=0xc0`, `0x3e02=0x00` |
-| Fine gain in the table | `0x3e09=0x40` | Left in place until the driver overwrites it |
-| Fine gain the driver applies | `0x3e09=0x80` | Coarse gain `0x3e08` stays `0x00` |
-| Frame request | every 50 ms | `0x2100` low for 2 ms, then high |
+| Exposure the driver applies | 192 lines | Default of the `exposure` control. `0x3e00=0x00`, `0x3e01=0xc0`, `0x3e02=0x00` |
+| Fine gain in the table | `0x3e09=0x40` | 1×. The `analogue_gain` control starts here |
+| Fine gain the driver applies | `0x3e09=0x40` | Default of the `analogue_gain` control. Coarse gain `0x3e08` stays `0x00` |
+| Frame request | every 100 ms | `0x2100` low for 2 ms, then high |
 
-The 64-line table exposure is almost black. 192 lines and fine gain `0x80` is the pair that produced a picture. Exposure has to stay below the running VTS of 3200 lines.
+The 64-line table exposure is almost black. The driver default is 192 lines and fine gain `0x40`. Exposure has to stay below the running VTS of 3200 lines. The `exposure` control is 4 to 3192 lines. The `analogue_gain` control is `0x40` to `0xff`.
 
 ## Control registers
 
@@ -32,7 +32,7 @@ The 64-line table exposure is almost black. 192 lines and fine gain `0x80` is th
 
 This is the register that starts a frame. `0x0100` is not the stream bit on this part.
 
-The sensor emits one frame when `0x2100` goes `0`, stays there, then goes `1`. The low level has to last about a millisecond. A back-to-back write does not count as an edge. The driver holds it low for 2 ms and repeats the edge every 50 ms.
+The sensor emits one frame when `0x2100` goes `0`, stays there, then goes `1`. The low level has to last about a millisecond. A back-to-back write does not count as an edge. The driver holds it low for 2 ms and repeats the edge every 100 ms.
 
 The table's first row writes `0x00`. After the table, the exposure writes, and the gain write, the driver writes `0x01`.
 
@@ -89,7 +89,7 @@ The driver writes it as:
 0x3e02 = (lines_x16 & 0x0f) << 4
 ```
 
-`0x3e02` keeps the fraction in bits 7:4. The table's `0x40` in `0x3e01`, with the other two bytes 0, is 64 lines. The driver then writes `0x3e01=0xc0` and `0x3e02=0x00`, which is 192 lines. `0x3e00` stays 0 until the line count needs bits above `0x3e01`.
+`0x3e02` keeps the fraction in bits 7:4. The table's `0x40` in `0x3e01`, with the other two bytes 0, is 64 lines. The driver default is `0x3e01=0xc0` and `0x3e02=0x00`, which is 192 lines. Libcamera changes that through the `exposure` control. `0x3e00` stays 0 until the line count needs bits above `0x3e01`.
 
 ### Knee-point HDR
 
@@ -105,7 +105,7 @@ The knee has to stay shorter than the total exposure. The exposure that produced
 | `0x3387` | `0x79` (121) | Second knee byte in this table |
 | `0x3e03` | `0x0b` | Manual exposure and manual gain, and the gain map those bytes use |
 | `0x3e08` | `0x00` | Coarse analog gain. The driver leaves the table value |
-| `0x3e09` | `0x80` after the table | Fine analog gain. The table value is `0x40` |
+| `0x3e09` | `0x40` after the table | Fine analog gain. The table value is `0x40`. The control range is `0x40` to `0xff` |
 | `0x3e06` | not written | Coarse digital gain |
 | `0x3e07` | not written | Fine digital gain |
 | `0x33fa` | `0x02` | Analog setting that follows the gain |
@@ -116,9 +116,9 @@ The knee has to stay shorter than the total exposure. The exposure that produced
 
 `0x3e03=0x0b` leaves bits [1:0] set. Bit 0 is manual exposure and bit 1 is manual gain, so the exposure and gain registers are the ones that apply. The rest of the byte stays `0x0b`. Writing `0x03` selects the other gain map.
 
-Fine analog `0x40` is the 1× code in the map this byte selects. The driver replaces it with `0x80`. Coarse analog stays `0x00`. Digital gain is the pair this driver does not write. On the SC132GS, 1× digital gain is `0x3e06=0x00` and `0x3e07=0x80`, and the coarse analog code for the first gain step is `0x03` rather than `0x00`. This table's coarse byte is `0x00`, so that sibling's coarse ladder is not what is loaded here. Check the picture before copying those coarse codes across.
+Fine analog `0x40` is the 1× code in the map this byte selects. The driver starts there. Libcamera changes `0x3e09` through the `analogue_gain` control, from `0x40` to `0xff`. Coarse analog stays `0x00`. Digital gain is the pair this driver does not write. On the SC132GS, 1× digital gain is `0x3e06=0x00` and `0x3e07=0x80`, and the coarse analog code for the first gain step is `0x03` rather than `0x00`. This table's coarse byte is `0x00`, so that sibling's coarse ladder is not what is loaded here. Check the picture before copying those coarse codes across.
 
-`0x33fa` and `0x3317` move with gain on the SC132GS: below 2× they are `0x01` and `0xf0`, and at 2× and above they are `0x02` and `0x0a`. This table's `0x3317` is `0x30`, so the second of those constants is not the value loaded here. If fine gain moves a long way from `0x80`, write this pair again and look at the frame.
+`0x33fa` and `0x3317` move with gain on the SC132GS: below 2× they are `0x01` and `0xf0`, and at 2× and above they are `0x02` and `0x0a`. This table's `0x3317` is `0x30`, so the second of those constants is not the value loaded here. If fine gain moves a long way from `0x40`, write this pair again and look at the frame.
 
 `0x3234[7]` would enable an external trigger and `0x3234[0]` would take the knee from a Trigger1 pin. This connector does not wire that pin. The knee stays in `0x3385` and `0x3387`, and frames still come from the `0x2100` edge.
 
@@ -343,7 +343,7 @@ After the last row the driver waits 8 ms, writes the exposure and gain below, th
 Driver writes after that list, before the first frame edge:
 
 - `0x3e00` = `0x00`
-- `0x3e01` = `0xc0` — 192 lines with the bytes around it
+- `0x3e01` = `0xc0` — 192 lines with the bytes around it, the default exposure
 - `0x3e02` = `0x00`
-- `0x3e09` = `0x80` — fine analog gain
+- `0x3e09` = `0x40` — fine analog gain, 1×
 - `0x2100` = `0x01` — frame edge high

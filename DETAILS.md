@@ -93,8 +93,9 @@ Shop: [CM_MIPI_SC233HGS_RPI](https://www.camemake.eu/shop/cm-mipi-sc233hgs-rpi-s
 - Compatible `smartsens,sc233hgs`, I2C `0x30`, chip id at `0x3107` is `0xcb61`
 - 1920×1200, RAW10, BGGR, fourcc `pBAA`, 2400 bytes per line, `sizeimage` 2880000
 - 4 lanes, link 270 MHz, log line `540 Mbps`
-- This connector has no external frame-sync wire. With trigger mode left off, the sensor emits one frame each time register `0x2100` goes low for about a millisecond and then high. The driver repeats that edge. `0x0100` is not the stream bit on this part.
-- The table's exposure is very short. After the table the driver writes a longer exposure (`0x3e01=0xc0`) and gain (`0x3e09=0x80`).
+- This connector has no external frame-sync wire. With trigger mode left off, the sensor emits one frame each time register `0x2100` goes low for about a millisecond and then high. The driver repeats that edge every 100 ms. `0x0100` is not the stream bit on this part.
+- The table's exposure is very short. After the table the driver writes the exposure and gain controls. The defaults are 192 lines (`0x3e01=0xc0`) and fine gain `0x3e09=0x40`.
+- The PiSP tuning file is `cameras/sc233hgs/sc233hgs.json`. The ISP steps are in `cameras/sc233hgs/ISP.md`.
 
 ## IMX675
 

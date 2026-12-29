@@ -25,7 +25,13 @@
 #define SC233HGS_REG_CHIP_ID		0x3107
 #define SC233HGS_CHIP_ID		0xcb61
 #define SC233HGS_REG_STANDBY		0x2100
-#define SC233HGS_FRAME_MS		50
+#define SC233HGS_FRAME_MS		100
+#define SC233HGS_EXPOSURE_MIN		4
+#define SC233HGS_EXPOSURE_MAX		3192
+#define SC233HGS_EXPOSURE_DEFAULT	192
+#define SC233HGS_GAIN_MIN		0x40
+#define SC233HGS_GAIN_MAX		0xff
+#define SC233HGS_GAIN_DEFAULT		0x40
 
 #define SC233HGS_WIDTH			1920
 #define SC233HGS_HEIGHT			1200
@@ -79,6 +85,8 @@ struct sc233hgs {
 	struct mutex lock;
 	struct delayed_work kick;
 	bool streaming;
+	u32 exposure_lines;
+	u32 gain_code;
 };
 
 static inline struct sc233hgs *to_sc233hgs(struct v4l2_subdev *sd)
@@ -133,8 +141,9 @@ static int sc233hgs_write_table(struct sc233hgs *sensor)
 	return 0;
 }
 
-static int sc233hgs_set_exposure(struct sc233hgs *sensor, u32 exp)
+static int sc233hgs_set_exposure(struct sc233hgs *sensor, u32 lines)
 {
+	u32 exp = lines << 4;
 	int ret;
 
 	ret = sc233hgs_write(sensor, 0x3e00, (exp >> 12) & 0x0f);
@@ -146,17 +155,29 @@ static int sc233hgs_set_exposure(struct sc233hgs *sensor, u32 exp)
 	return sc233hgs_write(sensor, 0x3e02, (exp & 0x0f) << 4);
 }
 
+static int sc233hgs_set_gain(struct sc233hgs *sensor, u32 code)
+{
+	return sc233hgs_write(sensor, 0x3e09, code);
+}
+
 static int sc233hgs_s_ctrl(struct v4l2_ctrl *ctrl)
 {
 	struct sc233hgs *sensor = container_of(ctrl->handler, struct sc233hgs,
 					       ctrl_handler);
 
-	if (!sensor->streaming && ctrl->id == V4L2_CID_EXPOSURE)
+	if (ctrl->id == V4L2_CID_EXPOSURE)
+		sensor->exposure_lines = ctrl->val;
+	else if (ctrl->id == V4L2_CID_ANALOGUE_GAIN)
+		sensor->gain_code = ctrl->val;
+
+	if (!sensor->streaming)
 		return 0;
 
 	switch (ctrl->id) {
 	case V4L2_CID_EXPOSURE:
-		return sc233hgs_set_exposure(sensor, ctrl->val);
+		return sc233hgs_set_exposure(sensor, sensor->exposure_lines);
+	case V4L2_CID_ANALOGUE_GAIN:
+		return sc233hgs_set_gain(sensor, sensor->gain_code);
 	default:
 		return -EINVAL;
 	}
@@ -260,17 +281,10 @@ static int sc233hgs_start(struct sc233hgs *sensor)
 	if (ret)
 		return ret;
 	fsleep(8 * 1000);
-	/* Table exposure is 64 lines. Open it up and add a stop of gain. */
-	ret = sc233hgs_write(sensor, 0x3e00, 0x00);
+	ret = sc233hgs_set_exposure(sensor, sensor->exposure_lines);
 	if (ret)
 		return ret;
-	ret = sc233hgs_write(sensor, 0x3e01, 0xc0);
-	if (ret)
-		return ret;
-	ret = sc233hgs_write(sensor, 0x3e02, 0x00);
-	if (ret)
-		return ret;
-	ret = sc233hgs_write(sensor, 0x3e09, 0x80);
+	ret = sc233hgs_set_gain(sensor, sensor->gain_code);
 	if (ret)
 		return ret;
 	return sc233hgs_write(sensor, SC233HGS_REG_STANDBY, 0x01);
@@ -409,10 +423,11 @@ static int sc233hgs_init_controls(struct sc233hgs *sensor)
 	const struct sc233hgs_mode *mode = sensor->mode;
 	int ret;
 
-	ret = v4l2_ctrl_handler_init(hdl, 6);
+	ret = v4l2_ctrl_handler_init(hdl, 7);
 	if (ret)
 		return ret;
 
+	hdl->lock = &sensor->lock;
 	v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ,
 			       ARRAY_SIZE(sc233hgs_link_freq) - 1, 3,
 			       sc233hgs_link_freq);
@@ -423,12 +438,18 @@ static int sc233hgs_init_controls(struct sc233hgs *sensor)
 	v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_VBLANK,
 			  mode->vblank, mode->vblank, 1, mode->vblank);
 	v4l2_ctrl_new_std(hdl, &sc233hgs_ctrl_ops, V4L2_CID_EXPOSURE,
-			  3, 3192, 1, 1024);
+			  SC233HGS_EXPOSURE_MIN, SC233HGS_EXPOSURE_MAX, 1,
+			  SC233HGS_EXPOSURE_DEFAULT);
+	v4l2_ctrl_new_std(hdl, &sc233hgs_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
+			  SC233HGS_GAIN_MIN, SC233HGS_GAIN_MAX, 1,
+			  SC233HGS_GAIN_DEFAULT);
 
 	if (hdl->error)
 		return hdl->error;
 
 	sensor->sd.ctrl_handler = hdl;
+	sensor->exposure_lines = SC233HGS_EXPOSURE_DEFAULT;
+	sensor->gain_code = SC233HGS_GAIN_DEFAULT;
 	return 0;
 }
 

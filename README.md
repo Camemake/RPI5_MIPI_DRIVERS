@@ -110,6 +110,8 @@ The AR0145 preview is color, at the full 1280×800. The crystal on the module is
 
 The AR2020 preview is color, at 640×480 from the 5120×3840 frame. The register list was written for a 20 MHz clock. The crystal is on the module. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. The module is the [AR2020 20MP FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ar2020-rpi-ar2020-20mp-ff-for-raspberry-pi-1110).
 
+The SC233HGS preview is the raw color picture, at half of 1920×1200, about 10 frames a second. After the driver is installed, `bash cameras/sc233hgs/install_isp.sh` builds libcamera with the SC233HGS helper and installs the PiSP tuning file `cameras/sc233hgs/sc233hgs.json`. `bash cameras/sc233hgs/view_isp.sh` then shows the full 1920×1200 ISP picture. Those steps are in [cameras/sc233hgs/ISP.md](cameras/sc233hgs/ISP.md).
+
 The GS2.3 preview is the raw color picture, at half of 1920×1200. The crystal on the module is 27 MHz. GPIO 34 is the reset and has to stay high. Do not drive a clock into GPIO 35. After the driver is installed, `bash cameras/gs23/install_isp.sh` builds libcamera with the GS2.3 helper and installs the PiSP tuning file `cameras/gs23/gs23.json`. `bash cameras/gs23/view_isp.sh` then shows the full 1920×1200 ISP picture. Those steps are in [cameras/gs23/ISP.md](cameras/gs23/ISP.md). Trigger and sync are two solder pads on the FPC. Wire those pads and set `dtoverlay=gs23,trigger`. Those steps are in [cameras/gs23/TRIGGER.md](cameras/gs23/TRIGGER.md). Kaimou: https://www.kaimou-semiconductor.com/ and https://www.kaimou-semiconductor.com/specification and https://www.kaimou-semiconductor.com/kaimou-semiconductor/gs2.3-short-datasheet.pdf.
 
 The OV7251 preview is gray, at the full 640×480, about 30 frames a second. It is a monochrome global-shutter sensor. The crystal on the module is 24 MHz. GPIO 34 is the camera-power pin and the driver raises it while the sensor is on. Do not drive a clock into GPIO 35. The module is the [OV7251 VGA FF for Raspberry Pi](https://www.camemake.eu/shop/cm-mipi-ov7251-rpi-ov7251-vga-ff-for-raspberry-pi-1083).
@@ -146,7 +148,7 @@ CAM/DISP 0 on a Raspberry Pi 5. That socket is the one closer to the Ethernet po
 
 ### Why is the camera missing from rpicam-hello?
 
-The packaged Raspberry Pi camera stack has no helper for these sensors. `rpicam-hello` and libcamera leave them off the camera list. The kernel driver in the matching folder is what streams, and `view.sh` shows the picture at `http://<the-pi>:8090/`. The GS2.3 is the exception after `bash cameras/gs23/install_isp.sh`: that build adds the GS2.3 helper and the tuning file, and `rpicam-hello` then lists the camera when it is pointed at `/usr/local`.
+The packaged Raspberry Pi camera stack has no helper for these sensors. `rpicam-hello` and libcamera leave them off the camera list. The kernel driver in the matching folder is what streams, and `view.sh` shows the picture at `http://<the-pi>:8090/`. The GS2.3 and the SC233HGS are the exceptions after `bash cameras/gs23/install_isp.sh` or `bash cameras/sc233hgs/install_isp.sh`: that build adds the matching helper and the tuning file, and `rpicam-hello` then lists the camera when it is pointed at `/usr/local`.
 
 ### Is there a Raspberry Pi 5 driver for the Sony IMX586?
 
@@ -233,6 +235,8 @@ Camemake publishes this repository and sells the modules. Engineering is in Berl
 | `cameras/<name>/live.py` | The preview page |
 | `cameras/gs23/gs23.json` | The GS2.3 PiSP tuning file |
 | `cameras/gs23/ISP.md` | How to build libcamera for the GS2.3 and open the ISP picture |
+| `cameras/sc233hgs/sc233hgs.json` | The SC233HGS PiSP tuning file |
+| `cameras/sc233hgs/ISP.md` | How to build libcamera for the SC233HGS and open the ISP picture |
 | `cameras/gs23/TRIGGER.md` | How to solder the GS2.3 trigger and sync pads on the FPC and turn that option on |
 | `DETAILS.md` | Chip id, lanes, link frequency, and the other numbers |
 
