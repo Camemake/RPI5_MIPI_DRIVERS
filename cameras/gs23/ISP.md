@@ -8,8 +8,8 @@ The packaged Raspberry Pi libcamera has no GS2.3 helper, so `rpicam-hello` leave
 
 `gs23.json` is a PiSP tuning file, version 2.0. These are the values that matched the ColorChecker picture on the tested Pi, then the gray chart and the background.
 
-- Black level 15744, which is 246 DN in the 16-bit PiSP scale. The driver turns the on-sensor tone curve on, and that curve lifts the linear black of about 64 DN to about 246 DN. Red, green, and blue use separate floors: red 15744, green 16529, blue 15161. A single floor left the dark squares green, and a lower red floor left those squares red
-- Bayesian AWB, with the measured curve `0.543, 0.6289` at 3500 K, 4000 K, and 5000 K. Libcamera reads those two numbers as the raw red and blue ratios. The gains are the reciprocals, about 1.842 and 1.590
+- Black level 15744, which is 246 DN in the 16-bit PiSP scale. The driver turns the on-sensor tone curve on, and that curve lifts the linear black of about 64 DN to about 246 DN. Red, green, and blue use separate floors: red 15744, green 16380, blue 15840. Those floors keep the ColorChecker gray row closer to neutral from the light patches through the dark patches
+- Bayesian AWB, with the measured curve `0.5718, 0.6383` at 3500 K, 4000 K, and 5000 K. Libcamera reads those two numbers as the raw red and blue ratios. The gains are the reciprocals, about 1.749 and 1.567
 - Colour shading tables, 32 by 32, at 4000 K. The chart is the reference. The tables add red and blue toward the bottom of the frame, where the background was greener than the chart. Luminance strength is 0, so the tables change colour only
 - Exposure target `y_target` 0.24 at low light, 0.25 at 1000 lux, and 0.26 at 10000 lux
 - One colour matrix, measured at 4000 K:
@@ -20,7 +20,7 @@ The packaged Raspberry Pi libcamera has no GS2.3 helper, so `rpicam-hello` leave
  0.09021  -1.01676   1.92654
 ```
 
-The earlier curve `0.5025, 0.4721` and the earlier matrix belonged to the linear raw frame. After the tone curve is on, those values leave the gray patches magenta and the lamp pink. The curve `0.5319, 0.5952` is the previous HDR tune. Use the values in this file with the HDR curve on.
+The earlier curve `0.5025, 0.4721` and the earlier matrix belonged to the linear raw frame. After the tone curve is on, those values leave the gray patches magenta and the lamp pink. The curve `0.543, 0.6289` with green floor 16529 and blue floor 15161 is the previous HDR tune. Use the values in this file with the HDR curve on.
 
 The driver writes `0x4502=0x04` so the on-sensor defective-pixel correction stays in bypass. That correction mixes neighbouring Bayer colours. With it on, red and blue come out almost the same and the ColorChecker cannot be tuned.
 
@@ -118,7 +118,7 @@ for block in data["algorithms"]:
 PY
 ```
 
-The printed AWB curve has to be `0.543, 0.6289`. The black levels have to be 15744, 15744, 16529, and 15161. The shading tables have to hold 1024 values.
+The printed AWB curve has to be `0.5718, 0.6383`. The black levels have to be 15744, 15744, 16380, and 15840. The shading tables have to hold 1024 values.
 
 ## See the ISP picture
 

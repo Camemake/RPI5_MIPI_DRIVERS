@@ -6,8 +6,8 @@
             "rpi.black_level": {
                 "black_level": 15744,
                 "black_level_r": 15744,
-                "black_level_g": 16529,
-                "black_level_b": 15161
+                "black_level_g": 16380,
+                "black_level_b": 15840
             }
         },
         {
@@ -133,14 +133,14 @@
                 "bayes": 1,
                 "ct_curve": [
                     3500,
-                    0.543,
-                    0.6289,
+                    0.5718,
+                    0.6383,
                     4000,
-                    0.543,
-                    0.6289,
+                    0.5718,
+                    0.6383,
                     5000,
-                    0.543,
-                    0.6289
+                    0.5718,
+                    0.6383
                 ],
                 "sensitivity_r": 1.0,
                 "sensitivity_b": 1.0,
